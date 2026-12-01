@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="initial-scale=1, width=device-width">
+        <style>
+            body {
+                background: url.("./images/reglogscreen.png");
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                margin: 0;
+            }
+        </style>
+        <title>WebDesk</title>
+    </head>
+    <body>
+        <header>
+            Register
+        </header>
+        <main class="container-fluid py-5 text-center">
+            <form action="/register" method="post">
+                <div class="mb-3">
+                    <input autocomplete="off" autofocus class="form-control mx-auto w-auto" id="username" name="username" placeholder="Username" type="text">
+                </div>
+                <div class="mb-3">
+                    <input class="form-control mx-auto w-auto" id="password" name="password" placeholder="Password" type="password">
+                </div>
+                <div class="mb-3">
+                    <input class="form-control mx-auto w-auto" id="confirmation" name="confirmation" placeholder="Confirm password" type="password">
+                </div>
+                <button class="btn btn-primary" type="submit">Register</button>
+            </form>
+        </main>
+        <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+            Created with pure frustration by <a href="https://rooskuiper.neocities.org/">Roos</a>
+        </footer>
+    </body>
+</html>
