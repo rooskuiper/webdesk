@@ -1,0 +1,310 @@
+body {
+  background-color: cornsilk; /* of blanchedalmond */
+  font-family: system-ui, -apple-system, sans-serif;
+  margin: 0;
+  padding: 16px;
+}
+
+footer {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    /* center */
+}
+
+.planner-layout {
+  display: flex;
+  gap: 60px;
+  align-items: flex-start;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.planner-layout #calendar {
+  flex: 1 1 auto;
+  min-width: 75%;
+  max-width: 75%;
+}
+
+.sticky-column {
+  flex: 0 0 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .planner-layout {
+    flex-direction: column;
+  }
+
+  .sticky-column {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+.sticky-note {
+  position: relative;
+  min-height: 290px;
+  padding: 44px 20px 20px 24px;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  box-sizing: border-box;
+}
+
+/* Replace URLs with your static/img/... sticky note image paths */
+.sticky-tasks {
+  background-color: khaki;
+  background-image: url("/static/img/sticky-yellow.png");
+}
+
+.sticky-notes {
+  background-color: powderblue;
+  background-image: url("/static/img/sticky-amber.png");
+}
+
+.sticky-note h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+/* Ruled lines aligned to 28px row height */
+.task-list,
+#quick-notes-input {
+  --line-height: 28px;
+  line-height: var(--line-height);
+  font-size: 0.92rem;
+}
+
+.task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line-height) - 1px),
+    rgba(15, 23, 42, 0.16) calc(var(--line-height) - 1px),
+    rgba(15, 23, 42, 0.16) var(--line-height)
+  );
+  background-position: 0 calc(var(--line-height) - 4px);
+}
+
+.task-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--line-height);
+}
+
+.task-list input[type="checkbox"] {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+#task-list input[type="text"] {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  appearance: none;
+}
+
+#task-list input[type="text"]:focus {
+  background: transparent;
+  outline: none;
+}
+
+#task-list li.done input[type="text"] {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.task-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+#quick-notes-input {
+  width: 100%;
+  min-height: 196px; /* 7 * 28px */
+  border: none;
+  resize: none;
+  background: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line-height) - 1px),
+    rgba(15, 23, 42, 0.16) calc(var(--line-height) - 1px),
+    rgba(15, 23, 42, 0.16) var(--line-height)
+  );
+  background-position: 0 calc(var(--line-height) - 4px);
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+:fullscreen {
+  background-color: cornsilk;
+}
+
+#fullscreen-btn {
+    float: right
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.fc .fc-toolbar-chunk:nth-child(2) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+
+.fc .fc-toolbar-title {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.fc-week-subtitle {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.2;
+}
+
+/* Base style for FullCalendar buttons */
+.fc .fc-button,
+.fc .fc-button-primary {
+  background-color: lightsteelblue;
+  border-color: lightsteelblue;
+  color: #ffffff;
+}
+
+/* Hover state */
+.fc .fc-button:hover,
+.fc .fc-button-primary:hover {
+  background-color: lightslategray;
+  border-color: lightslategray;
+  color: #ffffff;
+}
+
+/* Active / clicked state */
+.fc .fc-button:active,
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  background-color:steelblue;
+  border-color:steelblue;
+  color: #ffffff;
+}
+
+#calendar {
+  width: 65%;
+  min-height: 600px;
+  border: 12px solid burlywood;
+  border-radius: 16px;
+  padding: 8px;
+  background-color: snow; /* of seashell */
+  overflow: hidden;
+  height: 75vh;
+  overflow-y: auto;
+}
+.fc .fc-timegrid-col.fc-day-today,
+.fc .fc-daygrid-day.fc-day-today {
+  background-color: transparent !important;
+}
+
+#calendar .fc-timegrid-slots table tr,
+#calendar .fc-timegrid-slot,
+#calendar .fc-timegrid-slot-lane,
+#calendar .fc-timegrid-slot-label,
+#calendar .fc-timegrid-slot-label-cushion {
+  height: 18px !important;
+  min-height: 18px !important;
+  line-height: 18px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  font-size: 0.72rem;
+}
+
+/* Scrollable height when toggled into 24-hour mode */
+#calendar.hours-24 {
+  height: 75vh;
+  overflow-y: auto;
+}
+
+/* Different subtle background colors for each day of the week */
+.fc .fc-col-header-cell.fc-day-mon { background-color: mistyrose; }
+.fc .fc-col-header-cell.fc-day-tue { background-color: papayawhip; }
+.fc .fc-col-header-cell.fc-day-wed { background-color: lemonchiffon; }
+.fc .fc-col-header-cell.fc-day-thu { background-color: honeydew; }
+.fc .fc-col-header-cell.fc-day-fri { background-color: aliceblue; }
+.fc .fc-col-header-cell.fc-day-sat { background-color: lavender; }
+.fc .fc-col-header-cell.fc-day-sun { background-color: lavenderblush; }
+
+.hidden {
+  display: none !important;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6); /* Darker backdrop (increase up to ~0.75 for even darker) */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#note-modal {
+  z-index: 1100;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: #fff;
+  border-radius: 8px;
+  min-width: 320px;
+  max-width: 420px;
+}
+
+.form-row-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.form-row-inline > * {
+  flex: 1;
+}
+
+.form-row-inline > button {
+  flex: 0 0 auto;
+}
+
+#note-body-input {
+  width: 100%;
+  resize: vertical;
+}

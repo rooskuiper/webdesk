@@ -1,39 +1,142 @@
 <!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="initial-scale=1, width=device-width">
-        <style>
-            body {
-                background: url.("./images/reglogscreen.png");
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                margin: 0;
-            }
-        </style>
-        <title>WebDesk</title>
-    </head>
-    <body>
-        <header>
-            Register
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kalender</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/kalender.css') }}" />
+  </head>
+  <body>
+      <main>
+        <button id="fullscreen-btn">Volledig scherm</button>
+        <header class="toolbar">
+          <button id="toggle-hours-btn" type="button">24-uurs weergave</button>
         </header>
-        <main class="container-fluid py-5 text-center">
-            <form action="/register" method="post">
-                <div class="mb-3">
-                    <input autocomplete="off" autofocus class="form-control mx-auto w-auto" id="username" name="username" placeholder="Username" type="text">
+        <div class="planner-layout">
+            <div id="calendar"></div>
+            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js"></script>
+            <script src="{{ url_for('static', filename='js/kalender.js') }}"></script>
+            <script src="{{ url_for('static', filename='js/note-modal.js') }}"></script>
+            <script src="{{ url_for('static', filename='js/event-modal.js') }}"></script>
+            <script src="{{ url_for('static', filename='js/ics-modal.js') }}"></script>
+            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/index.global.min.js"></script>
+            <script src="{{ url_for('static', filename='js/kalender.js') }}"></script>
+
+            <aside class="sticky-column" aria-label="Sticky notes">
+            <section class="sticky-note sticky-tasks">
+                <h2>To-do:</h2>
+                <ul id="task-list" class="task-list"></ul>
+                <form id="task-form" class="task-add hidden">
+                    <input id="task-input" name="text" type="text" placeholder="Nieuwe taak..." required />
+                </form>
+                <button id="add-task-btn" type="button" class="add-task-plus" aria-label="Taak toevoegen">+</button>
+            </section>
+
+            <section class="sticky-note sticky-notes">
+                <h2>Notities:</h2>
+                <textarea id="quick-notes-input" placeholder="Schrijf hier een korte notitie..."></textarea>
+            </section>
+            </aside>
+            <!-- 1. Event Modal -->
+            <div id="event-modal" class="modal hidden">
+              <form id="event-form">
+                <h3>Nieuw evenement</h3>
+
+                <!-- Row 1: Begin & End time side-by-side (+ date) -->
+                <div class="form-row-inline">
+                  <label>Datum <input type="date" name="date" required></label>
+                  <label>Begin <input type="time" name="startTime" step="60" required></label>
+                  <label>Einde <input type="time" name="endTime" step="60" required></label>
                 </div>
-                <div class="mb-3">
-                    <input class="form-control mx-auto w-auto" id="password" name="password" placeholder="Password" type="password">
+
+                <!-- Row 2: Title -->
+                <label>Titel <input type="text" name="title" required></label>
+
+                <!-- Row 3: Location -->
+                <label>Locatie <input type="text" name="location"></label>
+
+                <!-- Row 4: Plus button to link a note -->
+                <div class="form-row-inline">
+                  <button type="button" id="open-note-form-btn" aria-label="Notitie koppelen">+</button>
+                  <span id="linked-note-badge">Notitie koppelen</span>
                 </div>
-                <div class="mb-3">
-                    <input class="form-control mx-auto w-auto" id="confirmation" name="confirmation" placeholder="Confirm password" type="password">
+
+                <div class="modal-actions">
+                  <button type="submit">Opslaan</button>
+                  <button type="button" class="close-modal">Annuleren</button>
                 </div>
-                <button class="btn btn-primary" type="submit">Register</button>
-            </form>
-        </main>
-        <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
-            Created with pure frustration by <a href="https://rooskuiper.neocities.org/">Roos</a>
-        </footer>
+              </form>
+            </div>
+
+            <!-- 2. Linked Note Modal -->
+            <div id="note-modal" class="modal hidden">
+              <form id="note-form">
+                <h3>Notitie koppelen</h3>
+
+                <!-- Row 1: Collection dropdown + '+' button for new collection -->
+                <label for="collection-select">Collectie</label>
+                <div class="form-row-inline">
+                  <select id="collection-select" name="collectionId"></select>
+                  <button type="button" id="new-collection-btn" title="Nieuwe collectie">+</button>
+                </div>
+                <input type="text" id="new-collection-input" class="hidden" placeholder="Naam nieuwe collectie...">
+
+                <!-- Row 2: Subject dropdown + '+' button for new subject -->
+                <label for="subject-select">Onderwerp</label>
+                <div class="form-row-inline">
+                  <select id="subject-select" name="subjectId"></select>
+                  <button type="button" id="new-subject-btn" title="Nieuw onderwerp">+</button>
+                </div>
+                <input type="text" id="new-subject-input" class="hidden" placeholder="Naam nieuw onderwerp...">
+
+                <!-- Row 3: Bigger optional note box -->
+                <label for="note-body-input">Notitie (optioneel)</label>
+                <textarea id="note-body-input" name="noteBody" rows="5" placeholder="Typ hier je notitie..."></textarea>
+
+                <div class="modal-actions">
+                  <button type="submit">Koppelen</button>
+                  <button type="button" class="close-modal">Terug</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 3. ICS Subscription Modal -->
+            <div id="feed-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="feed-modal-title">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h2 id="ics-modal-title">ICS-abonnement importeren</h2>
+                  <button type="button" class="close-modal-btn" data-close-modal="ics-modal" aria-label="Sluiten">&times;</button>
+                </div>
+
+                <form id="ics-import-form" novalidate>
+                  <label>
+                    Bron
+                    <select name="source" required>
+                      <option value="mytimetable">MyTimetable</option>
+                      <option value="google_calendar">Google Calendar</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    ICS-abonnementslink
+                    <input
+                      type="url"
+                      name="icsUrl"
+                      placeholder="https://..."
+                      required
+                    >
+                  </label>
+
+                  <div class="modal-actions">
+                    <button type="button" class="btn-secondary" data-close-modal="ics-modal">Annuleren</button>
+                    <button type="submit" id="ics-submit-btn" class="btn-primary">Agenda importeren</button>
+                  </div>
+                </form>
+            </div>
+          </div>
+        </div>
+      </main>
     </body>
+    <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+    </footer>
 </html>
