@@ -1,3 +1,99 @@
-body {
-    background-image:  ;
+html,
+body,
+main {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body,
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene {
+  position: relative;
+  height: 100%;
+  width: auto
+}
+
+.scene-bg {
+  display: block;
+  height: 100%;
+  width: auto;
+  object-fit: cover;
+}
+
+.hotspot {
+  position: absolute;
+  display: block;
+  transform-origin: center center;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.hotspot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hotspot:hover,
+.hotspot:focus-visible {
+  transform: scale(1.04);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.18));
+  outline: none;
+}
+
+/* Wall planner placement */
+.hotspot--planner {
+  top: 0.0%;
+  left: 41.8%;
+  width: 37.1%;
+  height: 61.4%;
+}
+
+.hotspot--planner img {
+  height: 100%;
+  object-fit: fill;
+}
+
+/* Open notebook placement */
+.hotspot--notebook {
+  top: 78.8%;
+  left: 31.7%;
+  width: 32.7%;
+}
+
+.clock-hands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* Lets clicks pass through to anything behind it */
+}
+
+#hour-hand,
+#minute-hand {
+  transform-origin: 0px 0px;
+  transition: transform 0.2s cubic-bezier(0.4, 2.2, 0.6, 1); /* Subtle tick feel */
+}
+
+.buttons-right {
+    position: fixed;
+    display: inline-flex;
+    top: 16px;
+    right: 16px;
+    z-index: 20;
+    align-items: center;
+    gap: 8px;
+}
+
+.logout-form {
+  margin: 0;
 }

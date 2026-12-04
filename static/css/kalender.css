@@ -1,5 +1,5 @@
 body {
-  background-color: cornsilk; /* of blanchedalmond */
+  background-color: blanchedalmond; /* of blanchedalmond */
   font-family: system-ui, -apple-system, sans-serif;
   margin: 0;
   padding: 16px;
@@ -153,12 +153,14 @@ footer {
 }
 
 :fullscreen {
-  background-color: cornsilk;
+  background-color: blanchedalmond;
 }
 
 .buttons-right {
-    float: right;
     display: inline-flex;
+    position: fixed;
+    top: 16px;
+    right: 16px;
     /* flex: 1 1 auto; */
     align-items: center;
     gap: 8px;

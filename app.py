@@ -134,7 +134,12 @@ def logout():
 
 @app.route("/")
 @login_required
-def index():
+def home():
+    return render_template("home.html")
+
+@app.route("/kalender")
+@login_required
+def kalender():
     return render_template("kalender.html")
 
 @app.route("/notitieboek")

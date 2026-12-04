@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Homepagina</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+  </head>
+  <body>
+    <main>
+        <div class="buttons-right">
+            <button id="fullscreen-btn">Volledig scherm</button>
+            <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
+              <button type="submit" class="logout-btn">➜]</button>
+            </form>
+        </div>
+        <div class="scene">
+            <img src="static/images/home.jpg" alt="Study room" class="scene-bg">
+            <a href="/kalender" class="hotspot hotspot--planner" aria-label="Open Kalender">
+              <img src="static/images/kalender.jpg" alt="">
+            </a>
+
+            <a href="/notitieboek" class="hotspot hotspot--notebook" aria-label="Open Notitieboek">
+              <img src="static/images/notitieboek.jpg" alt="">
+            </a>
+            <svg class="clock-hands" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <!-- Center of the clock face in home.jpg is roughly x="537", y="575" -->
+              <g transform="translate(613, 572)">
+                <!-- Hour hand -->
+                <line id="hour-hand" x1="0" y1="0" x2="0" y2="-32"
+                      stroke="darkslateblue" stroke-width="7" stroke-linecap="round" />
+                <!-- Minute hand -->
+                <line id="minute-hand" x1="0" y1="0" x2="0" y2="-46"
+                      stroke="darkslateblue" stroke-width="5" stroke-linecap="round" />
+                <!-- Center pin -->
+                <circle cx="0" cy="0" r="4" fill="darkslateblue" />
+              </g>
+            </svg>
+          </div>
+    </main>
+    <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+  </body>
+  <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+  </footer>
+</html>

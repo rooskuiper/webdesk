@@ -5,7 +5,7 @@
 body {
   min-height: 100vh;
   margin: 0;
-  background-color: burlywood;
+  background-color: navajowhite;
   background-image: url("../images/notebook.jpg");
   background-position: center;
   background-size: contain;
@@ -161,10 +161,10 @@ body {
 .page-arrow {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: 8%;
   border: none;
-  background: rgba(255, 255, 255, 0.9);
-  color: #2c241b;
+  background: lightsteelblue;
+  color: white;
   font-size: 1.35rem;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
