@@ -3,37 +3,45 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="initial-scale=1, width=device-width">
-        <style>
-            body {
-                background: url.(/images/reglogscreen.png);
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                margin: 0;
-            }
-        </style>
         <title>WebDesk</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}" />
     </head>
     <body>
         <header>
-            Register
+            Registreren
         </header>
-        <main class="container-fluid py-5 text-center">
-            <form action="/register" method="post">
-                <div class="mb-3">
-                    <input autocomplete="off" autofocus class="form-control mx-auto w-auto" id="username" name="username" placeholder="Username" type="text">
+        <main>
+            <form id="register-form" method="POST" action="/register" novalidate>
+            {% if error %}
+                <p class="error-message">{{ error }}</p>
+            {% endif %}
+                <div>
+                    <label>
+                        Gebruikersnaam
+                        <input type="text" id="username" name="username" value="{{ username or '' }}" required />
+                    </label>
                 </div>
-                <div class="mb-3">
-                    <input class="form-control mx-auto w-auto" id="password" name="password" placeholder="Password" type="password">
+                <div>
+                    <label>
+                        Wachtwoord
+                        <input type="password" id="password" name="password" required />
+                    </label>
                 </div>
-                <div class="mb-3">
-                    <input class="form-control mx-auto w-auto" id="confirmation" name="confirmation" placeholder="Confirm password" type="password">
+                <div>
+                    <label>
+                        Herhaal wachtwoord
+                        <input type="password" id="confirm-password" name="confirm_password" required />
+                    </label>
                 </div>
-                <button class="btn btn-primary" type="submit">Register</button>
+                <div>
+                    <button type="submit">Registreren</button>
+                </div>
             </form>
         </main>
-        <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
-            Created with pure frustration by <a href="https://rooskuiper.neocities.org/">Roos</a>
-        </footer>
+
+        <script src="{{ url_for('static', filename='js/register.js') }}"></script>
     </body>
+    <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+        By <a href="https://rooskuiper.neocities.org/">Roos</a>
+    </footer>
 </html>

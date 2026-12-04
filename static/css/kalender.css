@@ -156,8 +156,16 @@ footer {
   background-color: cornsilk;
 }
 
-#fullscreen-btn {
-    float: right
+.buttons-right {
+    float: right;
+    display: inline-flex;
+    /* flex: 1 1 auto; */
+    align-items: center;
+    gap: 8px;
+}
+
+.logout-form {
+  margin: 0;
 }
 
 .toolbar {
@@ -236,9 +244,9 @@ footer {
 #calendar .fc-timegrid-slot-lane,
 #calendar .fc-timegrid-slot-label,
 #calendar .fc-timegrid-slot-label-cushion {
-  height: 18px !important;
-  min-height: 18px !important;
-  line-height: 18px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  line-height: 20px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   font-size: 0.72rem;

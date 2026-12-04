@@ -1,0 +1,14 @@
+body {
+    background: url("../images/reglogscreen.png") center / cover no-repeat;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+form > div {
+    padding: 5px;
+    text-align: center;
+}

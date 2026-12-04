@@ -94,17 +94,22 @@ document.addEventListener("DOMContentLoaded", () => {
       },
     };
 
-    window.PlannerApp.calendar?.addEvent(newEvent);
-
-    // Optional: persist to Flask backend (/api/events) if route accepts POST
     try {
-      await fetch("/api/events", {
+      const response = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newEvent),
       });
+
+      if (!response.ok) {
+        alert("Opslaan van het evenement is mislukt.");
+        return;
+      }
+
+      await window.PlannerApp.calendar?.refetchEvents();
     } catch (_) {
-      // Keeps local calendar event even if backend POST isn't wired yet
+      alert("Kon geen verbinding maken met de server.");
+      return;
     }
 
     eventForm.reset();

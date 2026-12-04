@@ -8,7 +8,12 @@
   </head>
   <body>
       <main>
-        <button id="fullscreen-btn">Volledig scherm</button>
+        <div class="buttons-right">
+            <button id="fullscreen-btn">Volledig scherm</button>
+            <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
+              <button type="submit" class="logout-btn">Uitloggen</button>
+            </form>
+        </div>
         <header class="toolbar">
           <button id="toggle-hours-btn" type="button">24-uurs weergave</button>
         </header>
@@ -19,8 +24,6 @@
             <script src="{{ url_for('static', filename='js/note-modal.js') }}"></script>
             <script src="{{ url_for('static', filename='js/event-modal.js') }}"></script>
             <script src="{{ url_for('static', filename='js/ics-modal.js') }}"></script>
-            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@7.1.5/index.global.min.js"></script>
-            <script src="{{ url_for('static', filename='js/kalender.js') }}"></script>
 
             <aside class="sticky-column" aria-label="Sticky notes">
             <section class="sticky-note sticky-tasks">
@@ -63,7 +66,7 @@
 
                 <div class="modal-actions">
                   <button type="submit">Opslaan</button>
-                  <button type="button" class="close-modal">Annuleren</button>
+                  <button type="button" class="close-modal" data-close-modal="ics-modal">Annuleren</button>
                 </div>
               </form>
             </div>
@@ -103,12 +106,8 @@
             <!-- 3. ICS Subscription Modal -->
             <div id="feed-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="feed-modal-title">
               <div class="modal-content">
-                <div class="modal-header">
-                  <h2 id="ics-modal-title">ICS-abonnement importeren</h2>
-                  <button type="button" class="close-modal-btn" data-close-modal="ics-modal" aria-label="Sluiten">&times;</button>
-                </div>
-
                 <form id="ics-import-form" novalidate>
+                  <h2 id="ics-modal-title">ICS-abonnement importeren</h2>
                   <label>
                     Bron
                     <select name="source" required>
@@ -118,7 +117,7 @@
                   </label>
 
                   <label>
-                    ICS-abonnementslink
+                    ICS-URL
                     <input
                       type="url"
                       name="icsUrl"
@@ -128,7 +127,7 @@
                   </label>
 
                   <div class="modal-actions">
-                    <button type="button" class="btn-secondary" data-close-modal="ics-modal">Annuleren</button>
+                    <button type="button" class="close-modal" data-close-modal="ics-modal">Annuleren</button>
                     <button type="submit" id="ics-submit-btn" class="btn-primary">Agenda importeren</button>
                   </div>
                 </form>

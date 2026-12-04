@@ -1,9 +1,42 @@
-        <form action="/login" method="post">
-            <div class="mb-3">
-                <input autocomplete="off" autofocus class="form-control mx-auto w-auto" id="username" name="username" placeholder="Username" type="text">
-            </div>
-            <div class="mb-3">
-                <input class="form-control mx-auto w-auto" id="password" name="password" placeholder="Password" type="password">
-            </div>
-            <button class="btn btn-primary" type="submit">Log In</button>
-        </form>
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="initial-scale=1, width=device-width">
+        <title>WebDesk</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}" />
+    </head>
+    <body>
+        <header>
+            Inloggen
+        </header>
+        <main>
+            <form id="login-form" method="POST" action="/login" novalidate>
+                {% if error %}
+                    <p class="error-message">{{ error }}</p>
+                {% endif %}
+                <div>
+                    <label>
+                        Gebruikersnaam
+                        <input type="text" id="username" name="username" value="{{ username or '' }}" required />
+                    </label>
+                </div>
+                <div>
+                    <label>
+                        Wachtwoord
+                        <input type="password" id="password" name="password" required />
+                    </label>
+                </div>
+                <div>
+                    <button type="submit">Inloggen</button>
+                </div>
+            </form>
+        </main>
+
+        <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+        </body>
+        <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+            By <a href="https://rooskuiper.neocities.org/">Roos</a>
+        </footer>
+    </body>
+</html>
