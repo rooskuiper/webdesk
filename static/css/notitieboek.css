@@ -11,6 +11,7 @@ body {
   background-size: contain;
   background-repeat: no-repeat;
   font-family: system-ui, -apple-system, sans-serif;
+  padding: 16px;
 }
 
 .sr-only {
@@ -37,37 +38,40 @@ body {
 .notebook-book {
   position: relative;
   width: min(920px, 84vw);
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 11;
+  bottom: 16px;
 }
 
 .page-layer {
   position: absolute;
-  top: 2%;
-  bottom: 4%;
+  top: 0%;
+  bottom: 0%;
   display: flex;
   flex-direction: column;
 }
 
 .page-layer--left {
-  left: 5%;
-  width: 40%;
+  left: 0%;
+  width: 45%;
 }
 
 .page-layer--right {
   left: 55%;
-  width: 40%;
+  width: 45%;
 }
 
 .page-top {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 6px 4px 6px;
-  border-bottom: 1px solid rgba(90, 82, 71, 0.25);
+  padding: 0 6px 18px 6px;
+  /*border-bottom: 1px solid rgba(90, 82, 71, 0.25);*/
+  height: calc(var(--line-height) * 2);
 }
 
 .page-top.hidden {
-  display: none;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .page-title-row {
@@ -89,7 +93,7 @@ body {
   color: #1f242d;
   cursor: pointer;
   width: 100%;
-  text-align: left;
+  text-align: center;
 }
 
 .page-subtitle-select {
@@ -104,7 +108,7 @@ body {
   color: #4d453b;
   cursor: pointer;
   width: 100%;
-  text-align: left;
+  text-align: center;
 }
 
 .page-title-select:focus,
@@ -156,6 +160,9 @@ body {
   font-size: 0.75rem;
   color: #5a5247;
   white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
 .page-arrow {
@@ -174,4 +181,141 @@ body {
 .page-arrow:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+:fullscreen {
+  background-color: navajowhite;
+}
+
+.buttons-right {
+    display: inline-flex;
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    /* flex: 1 1 auto; */
+    align-items: center;
+    gap: 8px;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  margin-bottom: 14px;
+  left: 16px;
+  top: 16px;
+}
+
+.lined-editor {
+  --line-height: 24px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.lined-editor .ql-editor {
+  min-height: 100%;
+  padding: var(--line-height) 0 6px 0 6px;
+  line-height: var(--line-height);
+  font-size: 0.85rem;
+  outline: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line-height) - 1px),
+    rgba(110, 145, 195, 0.45) calc(var(--line-height) - 1px),
+    rgba(110, 145, 195, 0.45) var(--line-height)
+  );
+  background-attachment: local;
+  background-position: 0 calc(var(--line-height) * -0.18);
+}
+
+.lined-editor .ql-editor p,
+.lined-editor .ql-editor ul,
+.lined-editor .ql-editor ol,
+.lined-editor .ql-editor li,
+.lined-editor .ql-editor h2 {
+  margin: 0;
+  padding: 0;
+  line-height: var(--line-height);
+}
+
+.lined-editor .ql-editor ul,
+.lined-editor .ql-editor ol {
+  padding-left: 1.5rem;
+}
+
+.lined-editor .ql-editor ul li,
+.lined-editor .ql-editor ol li[data-list="bullet"] {
+  list-style-type: disc;
+}
+
+.format-menu {
+  position: fixed;
+  left: 16px;
+  top: 120px;
+  display: flex;
+  flex-direction: column;
+  width: 48px;
+  background: rgba(255, 250, 240, 0.96);
+  border: 1px solid rgba(90, 82, 71, 0.25);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.hamburger-btn {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #1f242d;
+  font-size: 1.2rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.hamburger-btn:hover {
+  background: rgba(176, 196, 222, 0.35);
+}
+
+.format-dropdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 8px 6px;
+  border-top: 1px solid rgba(90, 82, 71, 0.18);
+}
+
+.format-dropdown.hidden {
+  display: none;
+}
+
+.format-dropdown button {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #1f242d;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.format-dropdown button:hover {
+  background: rgba(176, 196, 222, 0.45);
+}
+
+.format-dropdown button.is-active {
+  background: lightsteelblue;
+  color: white;
 }

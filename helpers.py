@@ -1,5 +1,12 @@
+from datetime import datetime, date, time, timedelta
 from flask import redirect, session
 from functools import wraps
+from zoneinfo import ZoneInfo
+import requests
+import icalendar
+import recurring_ical_events
+
+from models import *
 
 def login_required(f):
     """
@@ -13,3 +20,64 @@ def login_required(f):
             return redirect("/login")
         return f(*args, **kwargs)
     return decorated_function
+
+def sync_subscription(sub):
+
+    url = sub.ics_url.strip()
+    if url.startswith("webcal://"):
+        url = "https://" + url[len("webcal://"):]
+
+    resp = requests.get(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (WebDesk Calendar Sync)"},
+        timeout=10,
+    )
+    resp.raise_for_status()
+    cal = icalendar.Calendar.from_ical(resp.content)
+
+    nl_tz = ZoneInfo("Europe/Amsterdam")
+    now = datetime.now(nl_tz)
+    raw_events = recurring_ical_events.of(cal).between(
+        now - timedelta(days=30),
+        now + timedelta(days=365)
+    )
+
+    Event.query.filter_by(user_id=sub.user_id, source=sub.ics_source).delete()
+
+    for item in raw_events:
+        summary = str(item.get("SUMMARY") or "Geen titel").strip()
+        location = str(item.get("LOCATION") or "").strip() or None
+        ics_uid = str(item.get("UID") or "").strip() or None
+        dtstart = item.get("DTSTART").dt
+        dtend = item.get("DTEND").dt if item.get("DTEND") else None
+
+        if isinstance(dtstart, date) and not isinstance(dtstart, datetime):
+            ev_date = dtstart
+            ev_start = time(8, 0)
+            ev_end = time(18, 0)
+        else:
+            dtstart = dtstart.replace(tzinfo=nl_tz) if dtstart.tzinfo is None else dtstart.astimezone(nl_tz)
+            if dtend:
+                dtend = dtend.replace(tzinfo=nl_tz) if dtend.tzinfo is None else dtend.astimezone(nl_tz)
+            else:
+                dtend = dtstart + timedelta(hours=1)
+
+            ev_date = dtstart.date()
+            ev_start = dtstart.time().replace(tzinfo=None)
+            ev_end = dtend.time().replace(tzinfo=None)
+            if ev_end <= ev_start:
+                ev_end = time(23, 59)
+
+        db.session.add(Event(
+            user_id=sub.user_id,
+            date=ev_date,
+            start=ev_start,
+            end=ev_end,
+            title=summary,
+            location=location,
+            source=sub.ics_source,
+            ics_uid=ics_uid,
+        ))
+
+    sub.last_synced = datetime.utcnow()
+    db.session.commit()

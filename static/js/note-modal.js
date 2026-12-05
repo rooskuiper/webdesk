@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const subjectSelect = document.getElementById("subject-select");
   const newSubjectBtn = document.getElementById("new-subject-btn");
   const newSubjectInput = document.getElementById("new-subject-input");
-  const noteBodyInput = document.getElementById("note-body-input");
 
   function saveCollections() {
     localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections));
@@ -52,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Expose helper so event-modal.js can commit the note to the collection/subject when saved
+  // Expose helper so event-modal.js can commit the linked metadata when saved
   window.PlannerApp.commitPendingNote = function (eventMeta) {
     const pending = window.PlannerApp.pendingLinkedNote;
     if (!pending) return;
@@ -60,11 +59,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const col = collections.find((c) => c.id === pending.collectionId);
     const sub = col?.subjects.find((s) => s.id === pending.subjectId);
 
-    if (sub && pending.noteBody) {
+    if (sub) {
+      sub.notes = sub.notes || [];
       sub.notes.push({
         eventTitle: eventMeta.title,
         date: eventMeta.date,
-        text: pending.noteBody,
         createdAt: new Date().toISOString(),
       });
       saveCollections();
@@ -103,7 +102,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (pending?.subjectId) {
       renderSubjectOptions(pending.collectionId, pending.subjectId);
     }
-    if (noteBodyInput) noteBodyInput.value = pending?.noteBody || "";
     window.openModal?.("note-modal");
   });
 
@@ -145,21 +143,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 3. Stage linked note for event-modal.js
-    const noteBody = noteBodyInput?.value.trim() || "";
     window.PlannerApp.pendingLinkedNote = {
       collectionId: col.id,
       collectionName: col.name,
       subjectId: sub.id,
       subjectName: sub.name,
-      noteBody,
       noteUrl: `/notes/${col.id}/${sub.id}`,
     };
 
     saveCollections();
 
     if (noteBadge) {
-      const preview = noteBody ? `: "${noteBody.slice(0, 24)}${noteBody.length > 24 ? "..." : ""}"` : "";
-      noteBadge.textContent = `${col.name} › ${sub.name}${preview}`;
+      noteBadge.textContent = `${col.name} › ${sub.name}`;
     }
 
     window.closeModal?.("note-modal");

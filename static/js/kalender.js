@@ -217,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
     headerToolbar: {
       left: "vandaagKnop prev",
       center: "title",
-      right: "next voegEventToeKnop koppelAgendaKnop",
+      right: "next verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
     },
     customButtons: {
       vandaagKnop: {
@@ -235,7 +235,14 @@ document.addEventListener("DOMContentLoaded", () => {
       koppelAgendaKnop: {
         text: "⇆",
         click() {
-          openModal("feed-modal");
+          openModal("ics-modal");
+        },
+      },
+      verversAgendaKnop: {
+        text: "↻",
+        hint: "Agenda's verversen",
+        click() {
+          triggerCalendarSync(true);
         },
       },
     },
@@ -244,8 +251,8 @@ document.addEventListener("DOMContentLoaded", () => {
       minute: "2-digit",
       hour12: false,
     },
-    slotMinTime: "07:00:00",
-    slotMaxTime: "19:00:00",
+    slotMinTime: "09:00:00",
+    slotMaxTime: "20:00:00",
     allDaySlot: false,
     events: "/api/events",
 
@@ -258,23 +265,61 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     eventClick(info) {
-      const { note_url, location, note_text, collection_name, subject_name } = info.event.extendedProps;
+      const { note_url, location, collection_name, subject_name } = info.event.extendedProps;
+
+      if (note_url) {
+        window.location.href = note_url;
+        return;
+      }
+
       const details = [
         info.event.title,
         location ? `Locatie: ${location}` : "",
         collection_name ? `Map: ${collection_name} › ${subject_name}` : "",
-        note_text ? `Notitie: ${note_text}` : "",
       ].filter(Boolean).join("\n");
 
-      if (note_url && !note_text) {
-        window.location.href = note_url;
-      } else {
-        alert(details);
-      }
+      alert(details);
     },
   });
 
   calendar.render();
+
+  async function triggerCalendarSync(force = false) {
+    const refreshBtn = calendarEl.querySelector(".fc-verversAgendaKnop-button");
+    if (refreshBtn) {
+      refreshBtn.disabled = true;
+      refreshBtn.classList.add("is-syncing");
+    }
+
+    try {
+      const res = await fetch("/api/sync-subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (force) alert(data.error || "Verversen van de agenda is mislukt.");
+        return;
+      }
+
+      if (data.updated) {
+        calendar.refetchEvents();
+      } else if (force && data.message) {
+        alert(data.message);
+      }
+    } catch (_) {
+      if (force) alert("Geen verbinding met de server.");
+    } finally {
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.classList.remove("is-syncing");
+      }
+    }
+  }
+
+  triggerCalendarSync(false);
 
   window.PlannerApp = window.PlannerApp || {};
   window.PlannerApp.calendar = calendar;
@@ -302,8 +347,8 @@ document.addEventListener("DOMContentLoaded", () => {
       calendarEl.classList.add("hours-24");
       toggleBtn.textContent = "Standaard weergave";
     } else {
-      calendar.setOption("slotMinTime", "07:00:00");
-      calendar.setOption("slotMaxTime", "19:00:00");
+      calendar.setOption("slotMinTime", "09:00:00");
+      calendar.setOption("slotMaxTime", "20:00:00");
       calendarEl.classList.remove("hours-24");
       toggleBtn.textContent = "24-uurs weergave";
     }
@@ -317,4 +362,14 @@ document.addEventListener("DOMContentLoaded", () => {
       document.exitFullscreen();
     }
   });
+
+  fetch("/api/sync-subscriptions", { method: "POST" })
+    .then((res) => res.json())
+    .then((data) => {
+      if (data.updated) {
+        window.PlannerApp.calendar?.refetchEvents();
+      }
+    })
+    .catch(() => { }); // Stille foutafhandeling op de achtergrond
+
 });

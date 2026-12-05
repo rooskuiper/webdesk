@@ -15,7 +15,10 @@
             </form>
         </div>
         <header class="toolbar">
-          <button id="toggle-hours-btn" type="button">24-uurs weergave</button>
+            <form class="home-form" method="GET" action="{{ url_for('home') }}">
+                <button type="submit" class="home-btn">Homepagina</button>
+            </form>
+            <button id="toggle-hours-btn" type="button">24-uurs weergave</button>
         </header>
         <div class="planner-layout">
             <div id="calendar"></div>
@@ -76,7 +79,6 @@
               <form id="note-form">
                 <h3>Notitie koppelen</h3>
 
-                <!-- Row 1: Collection dropdown + '+' button for new collection -->
                 <label for="collection-select">Collectie</label>
                 <div class="form-row-inline">
                   <select id="collection-select" name="collectionId"></select>
@@ -84,17 +86,12 @@
                 </div>
                 <input type="text" id="new-collection-input" class="hidden" placeholder="Naam nieuwe collectie...">
 
-                <!-- Row 2: Subject dropdown + '+' button for new subject -->
                 <label for="subject-select">Onderwerp</label>
                 <div class="form-row-inline">
                   <select id="subject-select" name="subjectId"></select>
                   <button type="button" id="new-subject-btn" title="Nieuw onderwerp">+</button>
                 </div>
                 <input type="text" id="new-subject-input" class="hidden" placeholder="Naam nieuw onderwerp...">
-
-                <!-- Row 3: Bigger optional note box -->
-                <label for="note-body-input">Notitie (optioneel)</label>
-                <textarea id="note-body-input" name="noteBody" rows="5" placeholder="Typ hier je notitie..."></textarea>
 
                 <div class="modal-actions">
                   <button type="submit">Koppelen</button>
@@ -104,7 +101,7 @@
             </div>
 
             <!-- 3. ICS Subscription Modal -->
-            <div id="feed-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="feed-modal-title">
+            <div id="ics-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ics-modal-title">
               <div class="modal-content">
                 <form id="ics-import-form" novalidate>
                   <h2 id="ics-modal-title">ICS-abonnement importeren</h2>

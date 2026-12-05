@@ -5,16 +5,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kalender</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notitieboek.css') }}" />
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   </head>
   <body data-spread="{{ spread | default(1) }}">
+          <div class="buttons-right">
+              <button id="fullscreen-btn">Volledig scherm</button>
+              <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
+                <button type="submit" class="logout-btn">➜]</button>
+              </form>
+          </div>
+          <header class="toolbar">
+              <form class="home-form" method="GET" action="{{ url_for('home') }}">
+                  <button type="submit" class="home-btn">Homepagina</button>
+              </form>
+          </header>
       <main class="notebook-stage">
+        <aside class="format-menu" aria-label="Tekstopmaak">
+            <button
+                type="button"
+                id="format-toggle-btn"
+                class="hamburger-btn"
+                aria-expanded="false"
+                aria-controls="format-dropdown"
+                aria-label="Open opmaakmenu"
+              >
+                &#9776;
+              </button>
+            <div id="format-dropdown" class="format-dropdown hidden">
+                <button type="button" data-format="bold" title="Vet"><strong>B</strong></button>
+                <button type="button" data-format="italic" title="Cursief"><em>I</em></button>
+                <button type="button" data-format="strike" title="Doorgestreept"><s>S</s></button>
+                <button type="button" data-format="list" data-value="bullet" title="Opsomming">•</button>
+                <button type="button" data-format="list" data-value="ordered" title="Genummerde lijst">1.</button>
+                <button type="button" data-format="header" data-value="3" title="Kop">H</button>
+            </div>
+        </aside>
         <button type="button" id="prev-spread-btn" class="page-arrow page-arrow--left" aria-label="Vorige pagina's">
-          &#8592;
+          🡄
         </button>
 
         <div class="notebook-book">
           <!-- Linkerpagina -->
           <section class="page-layer page-layer--left" data-page-slot="left">
+            <!-- lege pagina invoegen -->
+            <button type="button" id="insert-page-left-btn" title="Lege pagina invoegen na linkerpagina">
+            +
+            </button>
             <div id="left-topic-header" class="page-top hidden">
               <div class="page-title-row">
                 <label for="collection-select" class="sr-only">Collectie</label>
@@ -31,20 +67,19 @@
               </div>
             </div>
 
-            <textarea
-              id="left-page-text"
-              class="lined-textarea"
-              placeholder="Type hier op de linkerpagina..."
-              spellcheck="false"
-            ></textarea>
+            <div id="left-page-editor" class="lined-editor"></div>
 
             <div class="page-footer page-footer--left">
-              <span class="page-badge">p. <strong id="left-page-number">1</strong></span>
+              <span class="page-badge"><strong id="left-page-number">1</strong></span>
             </div>
           </section>
 
           <!-- Rechterpagina -->
           <section class="page-layer page-layer--right" data-page-slot="right">
+            <!-- lege pagina invoegen -->
+            <button type="button" id="insert-page-right-btn" title="Lege pagina invoegen na rechterpagina">
+            +
+            </button>
             <div id="right-topic-header" class="page-top hidden">
               <div class="page-title-row">
                 <label for="right-collection-select" class="sr-only">Collectie</label>
@@ -61,21 +96,16 @@
               </div>
             </div>
 
-            <textarea
-              id="right-page-text"
-              class="lined-textarea"
-              placeholder="Type hier op de rechterpagina..."
-              spellcheck="false"
-            ></textarea>
+            <div id="right-page-editor" class="lined-editor"></div>
 
             <div class="page-footer page-footer--right">
-              <span class="page-badge">p. <strong id="right-page-number">2</strong></span>
+              <span class="page-badge"><strong id="right-page-number">2</strong></span>
             </div>
           </section>
         </div>
 
         <button type="button" id="next-spread-btn" class="page-arrow page-arrow--right" aria-label="Volgende pagina's">
-          &#8594;
+          🡆
         </button>
     </main>
 

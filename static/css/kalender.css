@@ -313,8 +313,3 @@ footer {
 .form-row-inline > button {
   flex: 0 0 auto;
 }
-
-#note-body-input {
-  width: 100%;
-  resize: vertical;
-}

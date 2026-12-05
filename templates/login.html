@@ -30,13 +30,12 @@
                 <div>
                     <button type="submit">Inloggen</button>
                 </div>
+                <div>Nieuw hier? <a href url="{{ url_for('register') }}">Registreer</a> eerst even.</div>
             </form>
         </main>
-
         <script src="{{ url_for('static', filename='js/login.js') }}"></script>
-        </body>
-        <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
-            By <a href="https://rooskuiper.neocities.org/">Roos</a>
-        </footer>
     </body>
+    <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+        By <a href="https://rooskuiper.neocities.org/">Roos</a>
+    </footer>
 </html>

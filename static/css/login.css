@@ -12,3 +12,7 @@ form > div {
     padding: 5px;
     text-align: center;
 }
+
+footer {
+    bottom: 16px;
+}
