@@ -1,161 +1,136 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const COLLECTIONS_KEY = "planner_collections_v1";
   window.PlannerApp = window.PlannerApp || {};
-
-  let collections = JSON.parse(localStorage.getItem(COLLECTIONS_KEY) || "[]");
 
   const noteForm = document.getElementById("note-form");
   const openNoteBtn = document.getElementById("open-note-form-btn");
   const noteBadge = document.getElementById("linked-note-badge");
 
-  const collectionSelect = document.getElementById("collection-select");
-  const newCollectionBtn = document.getElementById("new-collection-btn");
-  const newCollectionInput = document.getElementById("new-collection-input");
+  const searchInput = document.getElementById("topic-search-input");
+  const topicSelect = document.getElementById("topic-select");
 
-  const subjectSelect = document.getElementById("subject-select");
-  const newSubjectBtn = document.getElementById("new-subject-btn");
-  const newSubjectInput = document.getElementById("new-subject-input");
+  const allOptions = topicSelect ? Array.from(topicSelect.querySelectorAll("option")) : [];
+  const allOptgroups = topicSelect ? Array.from(topicSelect.querySelectorAll("optgroup")) : [];
 
-  function saveCollections() {
-    localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections));
-  }
-
-  function renderCollectionOptions(selectedId = "") {
-    if (!collectionSelect) return;
-    collectionSelect.innerHTML = `<option value="">-- Kies collectie --</option>`;
-
-    collections.forEach((col) => {
-      const opt = document.createElement("option");
-      opt.value = col.id;
-      opt.textContent = col.name;
-      if (col.id === selectedId) opt.selected = true;
-      collectionSelect.appendChild(opt);
-    });
-
-    renderSubjectOptions(collectionSelect.value);
-  }
-
-  function renderSubjectOptions(collectionId, selectedSubjectId = "") {
-    if (!subjectSelect) return;
-    subjectSelect.innerHTML = `<option value="">-- Kies onderwerp --</option>`;
-
-    const col = collections.find((c) => c.id === collectionId);
-    if (!col) return;
-
-    col.subjects.forEach((sub) => {
-      const opt = document.createElement("option");
-      opt.value = sub.id;
-      opt.textContent = sub.name;
-      if (sub.id === selectedSubjectId) opt.selected = true;
-      subjectSelect.appendChild(opt);
-    });
-  }
-
-  // Expose helper so event-modal.js can commit the linked metadata when saved
-  window.PlannerApp.commitPendingNote = function (eventMeta) {
-    const pending = window.PlannerApp.pendingLinkedNote;
-    if (!pending) return;
-
-    const col = collections.find((c) => c.id === pending.collectionId);
-    const sub = col?.subjects.find((s) => s.id === pending.subjectId);
-
-    if (sub) {
-      sub.notes = sub.notes || [];
-      sub.notes.push({
-        eventTitle: eventMeta.title,
-        date: eventMeta.date,
-        createdAt: new Date().toISOString(),
-      });
-      saveCollections();
+  function updateBadgeText(pending) {
+    if (!noteBadge) return;
+    if (!pending || (!pending.collectionName && !pending.subjectName && !pending.noteUrl)) {
+      noteBadge.textContent = "Notitie koppelen";
+      return;
     }
+    const label =
+      pending.collectionName && pending.subjectName
+        ? `${pending.collectionName} › ${pending.subjectName}`
+        : pending.collectionName || pending.subjectName || pending.noteUrl;
+    noteBadge.textContent = label;
+  }
+
+  function filterTopics(query = "") {
+    const q = query.trim().toLowerCase();
+
+    allOptions.forEach((opt) => {
+      if (!opt.value) {
+        opt.hidden = Boolean(q);
+        return;
+      }
+
+      const colText = (opt.dataset.collection || "").toLowerCase();
+      const subText = (opt.dataset.subject || "").toLowerCase();
+      const matches = !q || subText.includes(q) || colText.includes(q);
+      opt.hidden = !matches;
+    });
+
+    allOptgroups.forEach((group) => {
+      const hasVisibleOption = Array.from(group.querySelectorAll("option")).some((opt) => !opt.hidden);
+      group.hidden = !hasVisibleOption;
+    });
+  }
+
+  window.PlannerApp.setPendingNoteFromEvent = function (props = {}) {
+    const collectionName = (props.collection_name || "").trim();
+    const subjectName = (props.subject_name || "").trim();
+    const noteUrl = (props.note_url || "").trim() || null;
+
+    if (!collectionName && !subjectName && !noteUrl) {
+      window.PlannerApp.pendingLinkedNote = null;
+      updateBadgeText(null);
+      return;
+    }
+
+    window.PlannerApp.pendingLinkedNote = {
+      collectionName,
+      subjectName,
+      noteUrl,
+    };
+    updateBadgeText(window.PlannerApp.pendingLinkedNote);
   };
 
   window.PlannerApp.resetPendingNote = function () {
     window.PlannerApp.pendingLinkedNote = null;
-    if (noteBadge) noteBadge.textContent = "Notitie toevoegen";
+    updateBadgeText(null);
     noteForm?.reset();
-    newCollectionInput?.classList.add("hidden");
-    newSubjectInput?.classList.add("hidden");
+    filterTopics("");
   };
 
-  collectionSelect?.addEventListener("change", () => {
-    renderSubjectOptions(collectionSelect.value);
+  searchInput?.addEventListener("input", () => {
+    filterTopics(searchInput.value);
   });
 
-  newCollectionBtn?.addEventListener("click", () => {
-    newCollectionInput?.classList.toggle("hidden");
-    if (!newCollectionInput?.classList.contains("hidden")) {
-      newCollectionInput.focus();
-    }
-  });
-
-  newSubjectBtn?.addEventListener("click", () => {
-    newSubjectInput?.classList.toggle("hidden");
-    if (!newSubjectInput?.classList.contains("hidden")) {
-      newSubjectInput.focus();
+  searchInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const firstVisible = allOptions.find((opt) => opt.value && !opt.hidden);
+      if (firstVisible && topicSelect) {
+        topicSelect.value = firstVisible.value;
+        noteForm?.requestSubmit();
+      }
     }
   });
 
   openNoteBtn?.addEventListener("click", () => {
+    if (searchInput) searchInput.value = "";
+    filterTopics("");
+
     const pending = window.PlannerApp.pendingLinkedNote;
-    renderCollectionOptions(pending?.collectionId || "");
-    if (pending?.subjectId) {
-      renderSubjectOptions(pending.collectionId, pending.subjectId);
+    if (topicSelect) {
+      if (pending?.collectionName || pending?.subjectName) {
+        topicSelect.value = `${pending.collectionName || ""}||${pending.subjectName || ""}`;
+      } else if (pending?.noteUrl) {
+        const matchByUrl = allOptions.find((opt) => opt.dataset.url === pending.noteUrl);
+        topicSelect.value = matchByUrl ? matchByUrl.value : "";
+      } else {
+        topicSelect.value = "";
+      }
     }
+
     window.openModal?.("note-modal");
+    searchInput?.focus();
   });
 
   noteForm?.addEventListener("submit", (e) => {
     e.preventDefault();
 
-    // 1. Resolve existing or newly entered collection
-    let col;
-    const newColName = newCollectionInput?.value.trim();
-    if (newColName) {
-      col = { id: `col_${Date.now()}`, name: newColName, subjects: [] };
-      collections.push(col);
-      newCollectionInput.value = "";
-      newCollectionInput.classList.add("hidden");
-    } else {
-      col = collections.find((c) => c.id === collectionSelect?.value);
-    }
+    const selectedOption = topicSelect?.selectedOptions?.[0] || null;
+    const collectionName = (selectedOption?.dataset?.collection || "").trim();
+    const subjectName = (selectedOption?.dataset?.subject || "").trim();
+    const noteUrl = selectedOption?.dataset?.url || null;
 
-    if (!col) {
-      alert("Kies of maak eerst een collectie.");
+    if (!topicSelect?.value) {
+      window.PlannerApp.pendingLinkedNote = {
+        collectionName: "",
+        subjectName: "",
+        noteUrl: null,
+      };
+      updateBadgeText(null);
+      window.closeModal?.("note-modal");
       return;
     }
 
-    // 2. Resolve existing or newly entered subject
-    let sub;
-    const newSubName = newSubjectInput?.value.trim();
-    if (newSubName) {
-      sub = { id: `sub_${Date.now()}`, name: newSubName, notes: [] };
-      col.subjects.push(sub);
-      newSubjectInput.value = "";
-      newSubjectInput.classList.add("hidden");
-    } else {
-      sub = col.subjects.find((s) => s.id === subjectSelect?.value);
-    }
-
-    if (!sub) {
-      alert("Kies of maak eerst een onderwerp.");
-      return;
-    }
-
-    // 3. Stage linked note for event-modal.js
     window.PlannerApp.pendingLinkedNote = {
-      collectionId: col.id,
-      collectionName: col.name,
-      subjectId: sub.id,
-      subjectName: sub.name,
-      noteUrl: `/notes/${col.id}/${sub.id}`,
+      collectionName,
+      subjectName,
+      noteUrl,
     };
-
-    saveCollections();
-
-    if (noteBadge) {
-      noteBadge.textContent = `${col.name} › ${sub.name}`;
-    }
+    updateBadgeText(window.PlannerApp.pendingLinkedNote);
 
     window.closeModal?.("note-modal");
   });

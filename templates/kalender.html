@@ -9,16 +9,17 @@
   <body>
       <main>
         <div class="buttons-right">
-            <button id="fullscreen-btn">Volledig scherm</button>
+            <button id="fullscreen-btn">🗖</button>
             <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
               <button type="submit" class="logout-btn">➜]</button>
             </form>
         </div>
         <header class="toolbar">
             <form class="home-form" method="GET" action="{{ url_for('home') }}">
-                <button type="submit" class="home-btn">Homepagina</button>
+                <button type="submit" class="home-btn" style="font-size: 1.0em;">⌂</button>
             </form>
             <button id="toggle-hours-btn" type="button">24-uurs weergave</button>
+            <button id="toggle-edit-mode-btn" type="button" aria-pressed="false">Bewerken</button>
         </header>
         <div class="planner-layout">
             <div id="calendar"></div>
@@ -44,60 +45,85 @@
             </section>
             </aside>
             <!-- 1. Event Modal -->
-            <div id="event-modal" class="modal hidden">
-              <form id="event-form">
-                <h3>Nieuw evenement</h3>
+                <div id="event-modal" class="modal hidden">
+                    <form id="event-form">
+                    <h3 id="event-modal-title">Nieuw evenement</h3>
 
-                <!-- Row 1: Begin & End time side-by-side (+ date) -->
-                <div class="form-row-inline">
-                  <label>Datum <input type="date" name="date" required></label>
-                  <label>Begin <input type="time" name="startTime" step="60" required></label>
-                  <label>Einde <input type="time" name="endTime" step="60" required></label>
+                    <!-- Row 1: Begin & End time side-by-side (+ date) -->
+                    <div class="form-row-inline">
+                        <label>Datum <input type="date" name="date" required></label>
+                        <label>Begin <input type="time" name="startTime" step="60" required></label>
+                        <label>Einde <input type="time" name="endTime" step="60" required></label>
+                    </div>
+
+                    <!-- Row 2: Title -->
+                    <label>Titel <input type="text" name="title" required></label>
+
+                    <!-- Row 3: Location -->
+                    <label>Locatie <input type="text" name="location"></label>
+
+                    <!-- Row 4: Plus button to link a note -->
+                    <div class="form-row-inline">
+                        <button type="button" id="open-note-form-btn" aria-label="Notitie koppelen">+</button>
+                        <span id="linked-note-badge">Notitie koppelen</span>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="submit">Opslaan</button>
+                        <button type="button" id="delete-event-btn" class="hidden">Verwijderen</button>
+                        <button type="button" class="close-modal">Annuleren</button>
+                    </div>
+                    </form>
                 </div>
-
-                <!-- Row 2: Title -->
-                <label>Titel <input type="text" name="title" required></label>
-
-                <!-- Row 3: Location -->
-                <label>Locatie <input type="text" name="location"></label>
-
-                <!-- Row 4: Plus button to link a note -->
-                <div class="form-row-inline">
-                  <button type="button" id="open-note-form-btn" aria-label="Notitie koppelen">+</button>
-                  <span id="linked-note-badge">Notitie koppelen</span>
-                </div>
-
-                <div class="modal-actions">
-                  <button type="submit">Opslaan</button>
-                  <button type="button" class="close-modal" data-close-modal="ics-modal">Annuleren</button>
-                </div>
-              </form>
-            </div>
 
             <!-- 2. Linked Note Modal -->
             <div id="note-modal" class="modal hidden">
-              <form id="note-form">
+                <form id="note-form">
                 <h3>Notitie koppelen</h3>
 
-                <label for="collection-select">Collectie</label>
-                <div class="form-row-inline">
-                  <select id="collection-select" name="collectionId"></select>
-                  <button type="button" id="new-collection-btn" title="Nieuwe collectie">+</button>
-                </div>
-                <input type="text" id="new-collection-input" class="hidden" placeholder="Naam nieuwe collectie...">
+                <label for="topic-search-input">Zoek onderwerp of collectie</label>
+                <input
+                    type="search"
+                    id="topic-search-input"
+                    placeholder="Typ om te zoeken..."
+                    autocomplete="off"
+                >
 
-                <label for="subject-select">Onderwerp</label>
-                <div class="form-row-inline">
-                  <select id="subject-select" name="subjectId"></select>
-                  <button type="button" id="new-subject-btn" title="Nieuw onderwerp">+</button>
-                </div>
-                <input type="text" id="new-subject-input" class="hidden" placeholder="Naam nieuw onderwerp...">
+                <label for="topic-select">Collectie en onderwerp</label>
+                <select id="topic-select" name="topic" size="7">
+                    <option value="" data-collection="" data-subject="" data-url="">
+                    -- Geen koppeling --
+                    </option>
+                    {% set ns = namespace(current_collection=None) %}
+                    {% for item in linked_topics %}
+                    {% if item.collection != ns.current_collection %}
+                        {% if ns.current_collection is not none %}
+                        </optgroup>
+                        {% endif %}
+                        {% set ns.current_collection = item.collection %}
+                        <optgroup label="{{ item.collection or 'Zonder collectie' }}">
+                    {% endif %}
+                    {% if item.subject %}
+                        <option
+                        value="{{ item.collection }}||{{ item.subject }}"
+                        data-collection="{{ item.collection }}"
+                        data-subject="{{ item.subject }}"
+                        data-url="{{ item.url }}"
+                        >
+                        {{ item.subject }}
+                        </option>
+                    {% endif %}
+                    {% endfor %}
+                    {% if ns.current_collection is not none %}
+                    </optgroup>
+                    {% endif %}
+                </select>
 
                 <div class="modal-actions">
-                  <button type="submit">Koppelen</button>
-                  <button type="button" class="close-modal">Terug</button>
+                    <button type="submit">Koppelen</button>
+                    <button type="button" class="close-modal">Terug</button>
                 </div>
-              </form>
+                </form>
             </div>
 
             <!-- 3. ICS Subscription Modal -->

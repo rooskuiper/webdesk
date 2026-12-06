@@ -2,6 +2,7 @@ from datetime import datetime, date, time, timedelta
 from flask import redirect, session
 from functools import wraps
 from zoneinfo import ZoneInfo
+import re
 import requests
 import icalendar
 import recurring_ical_events
@@ -81,3 +82,35 @@ def sync_subscription(sub):
 
     sub.last_synced = datetime.utcnow()
     db.session.commit()
+
+def resolve_topic_from_link(user_id, link):
+    if not link:
+        return "", ""
+    match = re.search(r"/notitieboek/spread/(\d+)", link)
+    if not match:
+        return "", ""
+
+    spread = int(match.group(1))
+    left_page = spread * 2 - 1
+    right_page = spread * 2
+
+    # Zoek eerst op de pagina's van deze spread, of val terug op de laatst ingevulde collectie/onderwerp vóór deze spread
+    notes = (
+        Note.query.filter(Note.user_id == user_id, Note.page <= right_page)
+        .order_by(Note.page.asc())
+        .all()
+    )
+
+    collection = ""
+    subject = ""
+    for n in notes:
+        col = (n.collection or "").strip()
+        sub = (n.subject or "").strip()
+        if col:
+            collection = col
+        if sub:
+            subject = sub
+        if n.page in (left_page, right_page) and (col or sub):
+            break
+
+    return collection, subject

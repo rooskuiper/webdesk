@@ -3,110 +3,157 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Kalender</title>
+    <title>Notitieboek</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notitieboek.css') }}" />
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   </head>
   <body data-spread="{{ spread | default(1) }}">
-          <div class="buttons-right">
-              <button id="fullscreen-btn">Volledig scherm</button>
-              <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
-                <button type="submit" class="logout-btn">➜]</button>
-              </form>
-          </div>
-          <header class="toolbar">
-              <form class="home-form" method="GET" action="{{ url_for('home') }}">
-                  <button type="submit" class="home-btn">Homepagina</button>
-              </form>
-          </header>
-      <main class="notebook-stage">
-        <aside class="format-menu" aria-label="Tekstopmaak">
-            <button
-                type="button"
-                id="format-toggle-btn"
-                class="hamburger-btn"
-                aria-expanded="false"
-                aria-controls="format-dropdown"
-                aria-label="Open opmaakmenu"
-              >
-                &#9776;
-              </button>
-            <div id="format-dropdown" class="format-dropdown hidden">
-                <button type="button" data-format="bold" title="Vet"><strong>B</strong></button>
-                <button type="button" data-format="italic" title="Cursief"><em>I</em></button>
-                <button type="button" data-format="strike" title="Doorgestreept"><s>S</s></button>
-                <button type="button" data-format="list" data-value="bullet" title="Opsomming">•</button>
-                <button type="button" data-format="list" data-value="ordered" title="Genummerde lijst">1.</button>
-                <button type="button" data-format="header" data-value="3" title="Kop">H</button>
-            </div>
-        </aside>
-        <button type="button" id="prev-spread-btn" class="page-arrow page-arrow--left" aria-label="Vorige pagina's">
-          🡄
+    <div class="buttons-right">
+      <button id="fullscreen-btn">🗖</button>
+      <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
+        <button type="submit" class="logout-btn">➜]</button>
+      </form>
+    </div>
+    <header class="toolbar">
+      <form class="home-form" method="GET" action="{{ url_for('home') }}">
+        <button type="submit" class="home-btn" style="font-size: 1.0em;">⌂</button>
+      </form>
+    </header>
+    <main class="notebook-stage">
+      <aside class="format-menu" aria-label="Tekstopmaak">
+        <button
+          type="button"
+          id="format-toggle-btn"
+          class="hamburger-btn"
+          aria-expanded="false"
+          aria-controls="format-dropdown"
+          aria-label="Open opmaakmenu"
+        >
+          &#9776;
         </button>
-
-        <div class="notebook-book">
-          <!-- Linkerpagina -->
-          <section class="page-layer page-layer--left" data-page-slot="left">
-            <!-- lege pagina invoegen -->
-            <button type="button" id="insert-page-left-btn" title="Lege pagina invoegen na linkerpagina">
-            +
-            </button>
-            <div id="left-topic-header" class="page-top hidden">
-              <div class="page-title-row">
-                <label for="collection-select" class="sr-only">Collectie</label>
-                <select id="collection-select" class="page-title-select" aria-label="Kies collectie">
-                  <option value="">Collectie</option>
-                </select>
-              </div>
-
-              <div class="page-subtitle-row">
-                <label for="subject-select" class="sr-only">Onderwerp</label>
-                <select id="subject-select" class="page-subtitle-select" aria-label="Kies onderwerp">
-                  <option value="">Onderwerp</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="left-page-editor" class="lined-editor"></div>
-
-            <div class="page-footer page-footer--left">
-              <span class="page-badge"><strong id="left-page-number">1</strong></span>
-            </div>
-          </section>
-
-          <!-- Rechterpagina -->
-          <section class="page-layer page-layer--right" data-page-slot="right">
-            <!-- lege pagina invoegen -->
-            <button type="button" id="insert-page-right-btn" title="Lege pagina invoegen na rechterpagina">
-            +
-            </button>
-            <div id="right-topic-header" class="page-top hidden">
-              <div class="page-title-row">
-                <label for="right-collection-select" class="sr-only">Collectie</label>
-                <select id="right-collection-select" class="page-title-select" aria-label="Kies collectie (rechterpagina)">
-                  <option value="">Collectie</option>
-                </select>
-              </div>
-
-              <div class="page-subtitle-row">
-                <label for="right-subject-select" class="sr-only">Onderwerp</label>
-                <select id="right-subject-select" class="page-subtitle-select" aria-label="Kies onderwerp (rechterpagina)">
-                  <option value="">Onderwerp</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="right-page-editor" class="lined-editor"></div>
-
-            <div class="page-footer page-footer--right">
-              <span class="page-badge"><strong id="right-page-number">2</strong></span>
-            </div>
-          </section>
+        <div id="format-dropdown" class="format-dropdown hidden">
+          <button type="button" data-format="bold" title="Vet"><strong>B</strong></button>
+          <button type="button" data-format="italic" title="Cursief"><em>I</em></button>
+          <button type="button" data-format="strike" title="Doorgestreept"><s>S</s></button>
+          <button type="button" data-format="list" data-value="bullet" title="Opsomming">•</button>
+          <button type="button" data-format="list" data-value="ordered" title="Genummerde lijst">1.</button>
+          <button type="button" data-format="header" data-value="3" title="Kop">H</button>
         </div>
+      </aside>
 
-        <button type="button" id="next-spread-btn" class="page-arrow page-arrow--right" aria-label="Volgende pagina's">
-          🡆
-        </button>
+      <button type="button" id="prev-spread-btn" class="page-arrow page-arrow--left" aria-label="Vorige pagina's">
+        🡄
+      </button>
+
+      <div class="notebook-book">
+        <img
+          src="{{ url_for('static', filename='images/notebook.jpg') }}"
+          alt=""
+          style="filter: hue-rotate(155deg);"
+          class="notebook-bg"
+          aria-hidden="true"
+        />
+
+        <!-- Linkerpagina -->
+        <section class="page-layer page-layer--left" data-page-slot="left">
+          <button type="button" id="insert-page-left-btn" title="Lege pagina invoegen na linkerpagina">
+            +
+          </button>
+          <div id="left-topic-header" class="page-top">
+            <div class="page-title-row topic-field-wrapper">
+              <label for="left-collection-input" class="sr-only">Collectie</label>
+              <input
+                type="text"
+                id="left-collection-input"
+                class="page-title-input"
+                placeholder="Collectie"
+                autocomplete="off"
+                aria-label="Collectie (linkerpagina)"
+              />
+              <ul
+                id="left-collection-dropdown"
+                class="topic-dropdown hidden"
+                role="listbox"
+                aria-label="Huidige collectie"
+              ></ul>
+            </div>
+
+            <div class="page-subtitle-row topic-field-wrapper">
+              <label for="left-subject-input" class="sr-only">Onderwerp</label>
+              <input
+                type="text"
+                id="left-subject-input"
+                class="page-subtitle-input"
+                placeholder="Onderwerp"
+                autocomplete="off"
+                aria-label="Onderwerp (linkerpagina)"
+              />
+            </div>
+
+            <div id="left-topic-warning" class="topic-warning hidden" role="alert"></div>
+          </div>
+
+          <div id="left-index-view" class="page-index hidden" aria-label="Index linkerpagina"></div>
+
+          <div id="left-page-editor" class="lined-editor"></div>
+
+          <div class="page-footer page-footer--left">
+            <span class="page-badge"><strong id="left-page-number">1</strong></span>
+          </div>
+        </section>
+
+        <!-- Rechterpagina -->
+        <section class="page-layer page-layer--right" data-page-slot="right">
+          <button type="button" id="insert-page-right-btn" title="Lege pagina invoegen na rechterpagina">
+            +
+          </button>
+          <div id="right-topic-header" class="page-top">
+            <div class="page-title-row topic-field-wrapper">
+              <label for="right-collection-input" class="sr-only">Collectie</label>
+              <input
+                type="text"
+                id="right-collection-input"
+                class="page-title-input"
+                placeholder="Collectie"
+                autocomplete="off"
+                aria-label="Collectie (rechterpagina)"
+              />
+              <ul
+                id="right-collection-dropdown"
+                class="topic-dropdown hidden"
+                role="listbox"
+                aria-label="Huidige collectie"
+              ></ul>
+            </div>
+
+            <div class="page-subtitle-row topic-field-wrapper">
+              <label for="right-subject-input" class="sr-only">Onderwerp</label>
+              <input
+                type="text"
+                id="right-subject-input"
+                class="page-subtitle-input"
+                placeholder="Onderwerp"
+                autocomplete="off"
+                aria-label="Onderwerp (rechterpagina)"
+              />
+            </div>
+
+            <div id="right-topic-warning" class="topic-warning hidden" role="alert"></div>
+          </div>
+
+          <div id="right-index-view" class="page-index hidden" aria-label="Index rechterpagina"></div>
+
+          <div id="right-page-editor" class="lined-editor"></div>
+
+          <div class="page-footer page-footer--right">
+            <span class="page-badge"><strong id="right-page-number">2</strong></span>
+          </div>
+        </section>
+      </div>
+
+      <button type="button" id="next-spread-btn" class="page-arrow page-arrow--right" aria-label="Volgende pagina's">
+        🡆
+      </button>
     </main>
 
     <script src="{{ url_for('static', filename='js/notitieboek.js') }}"></script>

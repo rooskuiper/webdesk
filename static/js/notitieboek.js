@@ -1,5 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   const STORAGE_KEY = "webdesk_notitieboek_v1";
+  const INDEX_LINES_PER_PAGE = 16;
 
   const bodyEl = document.body;
   const leftPageNumEl = document.getElementById("left-page-number");
@@ -8,10 +9,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const leftHeaderEl = document.getElementById("left-topic-header");
   const rightHeaderEl = document.getElementById("right-topic-header");
 
-  const leftCollectionSelect = document.getElementById("collection-select");
-  const leftSubjectSelect = document.getElementById("subject-select");
-  const rightCollectionSelect = document.getElementById("right-collection-select");
-  const rightSubjectSelect = document.getElementById("right-subject-select");
+  const leftIndexEl = document.getElementById("left-index-view");
+  const rightIndexEl = document.getElementById("right-index-view");
+  const leftEditorEl = document.getElementById("left-page-editor");
+  const rightEditorEl = document.getElementById("right-page-editor");
+
+  const leftCollectionInput = document.getElementById("left-collection-input");
+  const leftSubjectInput = document.getElementById("left-subject-input");
+  const rightCollectionInput = document.getElementById("right-collection-input");
+  const rightSubjectInput = document.getElementById("right-subject-input");
+
+  const leftCollectionDropdown = document.getElementById("left-collection-dropdown");
+  const rightCollectionDropdown = document.getElementById("right-collection-dropdown");
 
   const prevBtn = document.getElementById("prev-spread-btn");
   const nextBtn = document.getElementById("next-spread-btn");
@@ -21,54 +30,142 @@ document.addEventListener("DOMContentLoaded", () => {
   const formatButtons = Array.from(document.querySelectorAll(".format-dropdown button"));
   const fullscreenBtn = document.getElementById("fullscreen-btn");
 
-  // Quill-editors voor linker- en rechterpagina
+  const insertPageLeftBtn = document.getElementById("insert-page-left-btn");
+  const insertPageRightBtn = document.getElementById("insert-page-right-btn");
+
   const leftQuill = new Quill("#left-page-editor", { modules: { toolbar: false } });
   const rightQuill = new Quill("#right-page-editor", { modules: { toolbar: false } });
 
-  let activeSide = "left";
   let activeQuill = leftQuill;
 
   let currentSpread = Math.max(1, parseInt(bodyEl.dataset.spread || "1", 10));
   let notebookData = loadLocalData();
   let isRenderingSpread = false;
   let isPaginating = false;
+  let isSyncing = false;
+  let isRevertingTopicInput = false;
 
-  const saveTimers = { left: null, right: null };
+  let renderedLeftPage = null;
+  let renderedRightPage = null;
+
+  const dirtyPages = new Set();
+  const persistedPages = new Set();
+  const pendingDeletes = new Set();
 
   leftQuill.root.addEventListener("focus", () => {
-    activeSide = "left";
     activeQuill = leftQuill;
     updateActiveFormatButtons();
   });
 
   rightQuill.root.addEventListener("focus", () => {
-    activeSide = "right";
     activeQuill = rightQuill;
     updateActiveFormatButtons();
   });
 
+  leftQuill.root.addEventListener("blur", () => {
+    if (!isRenderingSpread && !isPaginating && renderedLeftPage !== null) {
+      handlePageBlur("left", renderedLeftPage);
+    }
+  });
+
+  rightQuill.root.addEventListener("blur", () => {
+    if (!isRenderingSpread && !isPaginating && renderedRightPage !== null) {
+      handlePageBlur("right", renderedRightPage);
+    }
+  });
+
+  function isEmptyHtml(html) {
+    if (!html) return true;
+    const cleaned = html
+      .replaceAll("&nbsp;", " ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    return cleaned === "";
+  }
+
+  function normalizeHtmlContent(html) {
+    return isEmptyHtml(html) ? "" : html;
+  }
+
+  function hasMeaningfulContent(entry) {
+    if (!entry) return false;
+    const hasText = !isEmptyHtml(entry.content);
+    const hasCol = Boolean((entry.collection || "").trim());
+    const hasSub = Boolean((entry.subject || "").trim());
+    return hasText || hasCol || hasSub;
+  }
+
+  function getSortedPageNumbers(maxPage = Infinity) {
+    return Object.keys(notebookData.pages)
+      .map((n) => parseInt(n, 10))
+      .filter((n) => !Number.isNaN(n) && n >= 1 && n <= maxPage)
+      .sort((a, b) => a - b);
+  }
+
   function loadLocalData() {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (parsed && parsed.pages && Object.keys(parsed.pages).length > 0) {
-        return parsed;
+      if (parsed && parsed.pages && typeof parsed.pages === "object") {
+        return { pages: parsed.pages };
       }
     } catch {
-      // Gebruik standaardstructuur bij ongeldige data
+      // Gebruik lege standaardstructuur bij ongeldige data
     }
 
-    return {
-      pages: {
-        1: { page_number: 1, collection: "School", subject: "Geschiedenis", content: "" },
-        2: { page_number: 2, collection: "School", subject: "Geschiedenis", content: "" },
-        3: { page_number: 3, collection: "School", subject: "Wiskunde", content: "" },
-        5: { page_number: 5, collection: "Projecten", subject: "Webdesk", content: "" },
-      },
-    };
+    return { pages: {} };
   }
 
-  function persistLocalData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(notebookData));
+  function persistLocalData(data = notebookData) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Negeer storage-quota fouten
+    }
+  }
+
+  async function loadNotebookFromBackend() {
+    try {
+      const resp = await fetch("/api/notebook", {
+        headers: { Accept: "application/json" },
+      });
+
+      if (!resp.ok) {
+        return loadLocalData();
+      }
+
+      const data = await resp.json();
+      if (data && data.pages && typeof data.pages === "object") {
+        const normalizedPages = {};
+        persistedPages.clear();
+
+        Object.entries(data.pages).forEach(([key, entry]) => {
+          const pageNum = parseInt(entry?.page_number ?? key, 10);
+          if (!Number.isNaN(pageNum) && pageNum >= 1) {
+            const cleanContent = normalizeHtmlContent(entry?.content || "");
+            const cleanCol = (entry?.collection || "").trim();
+            const cleanSub = (entry?.subject || "").trim();
+
+            if (cleanContent || cleanCol || cleanSub) {
+              normalizedPages[pageNum] = {
+                page_number: pageNum,
+                collection: cleanCol,
+                subject: cleanSub,
+                content: cleanContent,
+              };
+              persistedPages.add(pageNum);
+            }
+          }
+        });
+
+        const backendData = { pages: normalizedPages };
+        persistLocalData(backendData);
+        return backendData;
+      }
+    } catch {
+      // Bij netwerkfout terugvallen op lokale data
+    }
+
+    return loadLocalData();
   }
 
   function getSpreadPages(spread) {
@@ -78,165 +175,715 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function ensurePageEntry(pageNumber) {
-    if (!notebookData.pages[pageNumber]) {
-      notebookData.pages[pageNumber] = {
-        page_number: pageNumber,
+    const num = parseInt(pageNumber, 10);
+    if (!notebookData.pages[num]) {
+      notebookData.pages[num] = {
+        page_number: num,
         collection: "",
         subject: "",
         content: "",
       };
     }
-    return notebookData.pages[pageNumber];
+    return notebookData.pages[num];
+  }
+
+  function getEffectiveTopicAtPage(pageNumber) {
+    const pageNums = getSortedPageNumbers(pageNumber);
+    let currentCollection = "";
+    let currentSubject = "";
+
+    for (const p of pageNums) {
+      const entry = notebookData.pages[p];
+      if (!entry || !hasMeaningfulContent(entry)) continue;
+
+      const col = (entry.collection || "").trim();
+      const sub = (entry.subject || "").trim();
+
+      if (col) {
+        currentCollection = col;
+        currentSubject = sub;
+      } else if (sub) {
+        currentSubject = sub;
+      }
+    }
+
+    return { collection: currentCollection, subject: currentSubject };
+  }
+
+  function findFirstPageWithTopic(collection, subject, excludePage = null) {
+    const targetCol = (collection || "").trim();
+    const targetSub = (subject || "").trim();
+    if (!targetCol && !targetSub) return null;
+
+    for (const p of getSortedPageNumbers()) {
+      if (excludePage !== null && p === excludePage) continue;
+      const entry = notebookData.pages[p];
+      if (!entry || !hasMeaningfulContent(entry)) continue;
+
+      const entryCol = (entry.collection || "").trim();
+      const entrySub = (entry.subject || "").trim();
+
+      if (targetCol && targetSub) {
+        if (entryCol === targetCol && entrySub === targetSub) return p;
+      } else if (targetSub && entrySub === targetSub) {
+        return p;
+      } else if (targetCol && !targetSub && entryCol === targetCol) {
+        return p;
+      }
+    }
+
+    return null;
   }
 
   function isStartOfSubject(pageNumber) {
     const entry = notebookData.pages[pageNumber];
-    if (!entry || !entry.subject) return false;
+    if (!entry || !hasMeaningfulContent(entry)) return false;
 
-    const prevEntry = pageNumber > 1 ? notebookData.pages[pageNumber - 1] : null;
-    if (!prevEntry) return true;
+    const subject = (entry.subject || "").trim();
+    const collection = (entry.collection || "").trim();
+    if (!subject && !collection) return false;
 
-    const sameCollection = (prevEntry.collection || "") === (entry.collection || "");
-    const sameSubject = (prevEntry.subject || "") === (entry.subject || "");
+    const earlierMatch = findFirstPageWithTopic(collection, subject, pageNumber);
+    if (earlierMatch !== null && earlierMatch < pageNumber) {
+      return false;
+    }
 
-    return !(sameCollection && sameSubject);
+    const prevPageNums = getSortedPageNumbers(pageNumber - 1).reverse();
+    for (const prevNum of prevPageNums) {
+      const prevEntry = notebookData.pages[prevNum];
+      if (!prevEntry || !hasMeaningfulContent(prevEntry)) continue;
+
+      const prevSubject = (prevEntry.subject || "").trim();
+      const prevCollection = (prevEntry.collection || "").trim();
+
+      if (prevSubject || prevCollection) {
+        return !(prevSubject === subject && prevCollection === collection);
+      }
+    }
+
+    return true;
   }
 
   function getSubjectStartPages() {
-    const pageNumbers = Object.keys(notebookData.pages)
-      .map((n) => parseInt(n, 10))
-      .filter((n) => n >= 1)
-      .sort((a, b) => a - b);
-
-    return pageNumbers
+    return getSortedPageNumbers()
       .filter((pageNum) => isStartOfSubject(pageNum))
       .map((pageNum) => notebookData.pages[pageNum]);
   }
 
-  function populateDropdownPair(colSelectEl, subSelectEl, activeEntry) {
-    if (!colSelectEl || !subSelectEl) return;
+  function buildIndexRows() {
+    const startEntries = getSubjectStartPages()
+      .slice()
+      .sort((a, b) => {
+        const pageA = parseInt(a.page_number, 10) || 0;
+        const pageB = parseInt(b.page_number, 10) || 0;
+        if (pageA !== pageB) return pageA - pageB;
+        return (a.id || 0) - (b.id || 0);
+      });
 
-    const startEntries = getSubjectStartPages();
+    const rows = [];
+    const seenCollections = new Set();
 
-    const collectionToPage = new Map();
     startEntries.forEach((entry) => {
-      if (entry.collection && !collectionToPage.has(entry.collection)) {
-        collectionToPage.set(entry.collection, entry.page_number);
+      const rawPage = parseInt(entry.page_number, 10);
+      if (!rawPage || Number.isNaN(rawPage)) return;
+
+      const effectiveTopic = getEffectiveTopicAtPage(rawPage);
+      const col = (entry.collection || "").trim() || effectiveTopic.collection.trim();
+      const sub = (entry.subject || "").trim();
+
+      if (col && !seenCollections.has(col)) {
+        seenCollections.add(col);
+        rows.push({
+          type: "collection",
+          label: col,
+          rawPage,
+        });
+      }
+
+      if (sub) {
+        rows.push({
+          type: "subject",
+          label: sub,
+          rawPage,
+        });
       }
     });
 
-    const activeCollection = activeEntry?.collection || "";
-    const activeSubject = activeEntry?.subject || "";
+    return rows;
+  }
 
-    colSelectEl.innerHTML = `<option value="">Collectie</option>`;
-    collectionToPage.forEach((pageNum, colName) => {
-      const opt = document.createElement("option");
-      opt.value = String(pageNum);
-      opt.textContent = colName;
-      if (colName === activeCollection) {
-        opt.selected = true;
+  function getIndexPages() {
+    const rows = buildIndexRows();
+    if (rows.length === 0) {
+      return [[{ type: "empty", label: "Nog geen collecties of onderwerpen", rawPage: null }]];
+    }
+
+    const pages = [];
+    for (let i = 0; i < rows.length; i += INDEX_LINES_PER_PAGE) {
+      pages.push(rows.slice(i, i + INDEX_LINES_PER_PAGE));
+    }
+    return pages;
+  }
+
+  function getIndexReservedBookPages(indexCount) {
+    return indexCount % 2 === 1 ? indexCount + 1 : indexCount;
+  }
+
+  function notePageToDisplayPage(notePageNum) {
+    const reserved = getIndexReservedBookPages(getIndexPages().length);
+    return notePageNum + reserved;
+  }
+
+  function findCollectionOccurrence(collectionName, excludePage = null) {
+    const target = (collectionName || "").trim().toLowerCase();
+    if (!target) return null;
+
+    for (const p of getSortedPageNumbers()) {
+      if (excludePage !== null && p === excludePage) continue;
+      const entry = notebookData.pages[p];
+      if (!entry || !hasMeaningfulContent(entry)) continue;
+
+      const explicitCol = (entry.collection || "").trim().toLowerCase();
+      const effectiveCol = getEffectiveTopicAtPage(p).collection.trim().toLowerCase();
+
+      if (explicitCol === target || effectiveCol === target) {
+        return {
+          notePage: p,
+          displayPage: notePageToDisplayPage(p),
+        };
       }
-      colSelectEl.appendChild(opt);
+    }
+    return null;
+  }
+
+  function isPageInsideCollection(pageNumber, collectionName) {
+    const target = (collectionName || "").trim().toLowerCase();
+    if (!target || !pageNumber) return false;
+
+    const entry = notebookData.pages[pageNumber];
+    const explicitCol = (entry?.collection || "").trim().toLowerCase();
+    const effectiveCol = getEffectiveTopicAtPage(pageNumber).collection.trim().toLowerCase();
+
+    return explicitCol === target || effectiveCol === target;
+  }
+
+  function findSubjectOccurrence(subjectName, withinCollection = "", excludePage = null) {
+    const targetSub = (subjectName || "").trim().toLowerCase();
+    const targetCol = (withinCollection || "").trim().toLowerCase();
+    if (!targetSub) return null;
+
+    for (const p of getSortedPageNumbers()) {
+      if (excludePage !== null && p === excludePage) continue;
+      const entry = notebookData.pages[p];
+      if (!entry || !hasMeaningfulContent(entry)) continue;
+
+      const explicitSub = (entry.subject || "").trim().toLowerCase();
+      const effectiveTopic = getEffectiveTopicAtPage(p);
+      const effectiveSub = (effectiveTopic.subject || "").trim().toLowerCase();
+      const effectiveCol = (effectiveTopic.collection || "").trim().toLowerCase();
+
+      if (
+        (explicitSub === targetSub || effectiveSub === targetSub) &&
+        (!targetCol || effectiveCol === targetCol)
+      ) {
+        return {
+          notePage: p,
+          displayPage: notePageToDisplayPage(p),
+        };
+      }
+    }
+    return null;
+  }
+
+  function isPageInsideSubject(pageNumber, subjectName) {
+    const targetSub = (subjectName || "").trim().toLowerCase();
+    if (!targetSub || !pageNumber) return false;
+
+    const entry = notebookData.pages[pageNumber];
+    const explicitSub = (entry?.subject || "").trim().toLowerCase();
+    const effectiveSub = getEffectiveTopicAtPage(pageNumber).subject.trim().toLowerCase();
+
+    return explicitSub === targetSub || effectiveSub === targetSub;
+  }
+
+  function renderCurrentCollectionDropdown(side, pageNumber) {
+    const dropdownEl = side === "left" ? leftCollectionDropdown : rightCollectionDropdown;
+    const inputEl = side === "left" ? leftCollectionInput : rightCollectionInput;
+    if (!dropdownEl || !inputEl || !pageNumber) return;
+
+    const effective = getEffectiveTopicAtPage(pageNumber);
+    const entry = notebookData.pages[pageNumber];
+    const currentCol = (entry?.collection || "").trim() || effective.collection || "";
+
+    dropdownEl.innerHTML = "";
+
+    if (!currentCol) {
+      dropdownEl.classList.add("hidden");
+      return;
+    }
+
+    const li = document.createElement("li");
+    li.className = "topic-dropdown-item";
+    li.setAttribute("role", "option");
+    li.textContent = currentCol;
+    li.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      inputEl.value = currentCol;
+      dropdownEl.classList.add("hidden");
+      handleTopicInputSubmit(side);
     });
 
-    const filteredSubjects = startEntries.filter((entry) => {
-      if (!entry.subject) return false;
-      if (activeCollection) return entry.collection === activeCollection;
-      return true;
-    });
+    dropdownEl.appendChild(li);
+    dropdownEl.classList.remove("hidden");
+  }
 
-    subSelectEl.innerHTML = `<option value="">Onderwerp</option>`;
-    filteredSubjects.forEach((entry) => {
-      const opt = document.createElement("option");
-      opt.value = String(entry.page_number);
-      opt.textContent = activeCollection
-        ? entry.subject
-        : `${entry.subject} (p. ${entry.page_number})`;
-      if (entry.subject === activeSubject && entry.page_number === activeEntry?.page_number) {
-        opt.selected = true;
-      }
-      subSelectEl.appendChild(opt);
+  function hideCollectionDropdown(side) {
+    const dropdownEl = side === "left" ? leftCollectionDropdown : rightCollectionDropdown;
+    dropdownEl?.classList.add("hidden");
+  }
+
+  function renderIndexPage(containerEl, pageRows, indexCount, reservedBookPages, showTitle) {
+    if (!containerEl) return;
+
+    const itemsHtml = pageRows
+      .map((row) => {
+        if (row.type === "empty") {
+          return `<li class="index-empty">${row.label}</li>`;
+        }
+
+        const displayPage = row.rawPage + reservedBookPages;
+        const rowClass =
+          row.type === "collection"
+            ? "index-row index-row--collection"
+            : "index-row index-row--subject";
+
+        return `
+          <li class="${rowClass}">
+            <button type="button" class="index-link-btn" data-book-page="${displayPage}">
+              <span class="index-bullet-text">${row.label}</span>
+              <span class="index-page-num">${displayPage}</span>
+            </button>
+          </li>
+        `;
+      })
+      .join("");
+
+    containerEl.innerHTML = `
+      ${showTitle ? `<h2 class="index-title">Index</h2>` : ""}
+      <ul class="index-list">${itemsHtml}</ul>
+    `;
+
+    containerEl.querySelectorAll(".index-link-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetBookPage = parseInt(btn.dataset.bookPage, 10);
+        if (targetBookPage) {
+          goToBookPage(targetBookPage);
+        }
+      });
     });
   }
 
-  function renderPageHeader(pageNumber, entry, headerEl, colSelectEl, subSelectEl) {
+  function renderPageHeader(side, pageNumber, entry, headerEl) {
     if (!headerEl) return;
-    const showHeader = isStartOfSubject(pageNumber);
-    headerEl.classList.toggle("hidden", !showHeader);
+    headerEl.classList.remove("hidden");
+    hideCollectionDropdown(side);
 
-    if (showHeader) {
-      populateDropdownPair(colSelectEl, subSelectEl, entry);
+    const colInput = side === "left" ? leftCollectionInput : rightCollectionInput;
+    const subInput = side === "left" ? leftSubjectInput : rightSubjectInput;
+    if (!colInput || !subInput) return;
+
+    const showStartTopic = pageNumber ? isStartOfSubject(pageNumber) : false;
+    if (!showStartTopic) {
+      colInput.value = "";
+      subInput.value = "";
+      colInput.dataset.prevValue = "";
+      subInput.dataset.prevValue = "";
+      return;
     }
+
+    const effective = getEffectiveTopicAtPage(pageNumber);
+    const colVal = (entry?.collection || "").trim() || effective.collection || "";
+    const subVal = (entry?.subject || "").trim() || "";
+
+    colInput.value = colVal;
+    subInput.value = subVal;
+    colInput.dataset.prevValue = colVal;
+    subInput.dataset.prevValue = subVal;
   }
 
   function setQuillHtml(quill, html) {
-    quill.setContents([]);
-    if (html) {
-      quill.clipboard.dangerouslyPasteHTML(html, "silent");
+    quill.setContents([], "silent");
+    const clean = normalizeHtmlContent(html);
+    if (clean) {
+      quill.clipboard.dangerouslyPasteHTML(clean, "silent");
     }
   }
 
-  function renderSpread(spread, updateUrl = true) {
-    isRenderingSpread = true;
-    currentSpread = Math.max(1, spread);
-    const { leftPage, rightPage } = getSpreadPages(currentSpread);
+  async function handleTopicInputSubmit(side) {
+    if (isRevertingTopicInput) return;
 
-    if (leftPageNumEl) leftPageNumEl.textContent = leftPage;
-    if (rightPageNumEl) rightPageNumEl.textContent = rightPage;
+    const isLeft = side === "left";
+    const pageNum = isLeft ? renderedLeftPage : renderedRightPage;
+    const colInput = isLeft ? leftCollectionInput : rightCollectionInput;
+    const subInput = isLeft ? leftSubjectInput : rightSubjectInput;
+    const quill = isLeft ? leftQuill : rightQuill;
 
-    const leftEntry = ensurePageEntry(leftPage);
-    const rightEntry = ensurePageEntry(rightPage);
+    if (!pageNum || !colInput || !subInput) return;
 
-    setQuillHtml(leftQuill, leftEntry.content || "");
-    setQuillHtml(rightQuill, rightEntry.content || "");
+    const typedCol = (colInput.value || "").trim();
+    const typedSub = (subInput.value || "").trim();
 
-    renderPageHeader(leftPage, leftEntry, leftHeaderEl, leftCollectionSelect, leftSubjectSelect);
-    renderPageHeader(rightPage, rightEntry, rightHeaderEl, rightCollectionSelect, rightSubjectSelect);
+    const prevCol = (colInput.dataset.prevValue ?? "").trim();
+    const prevSub = (subInput.dataset.prevValue ?? "").trim();
 
-    if (prevBtn) prevBtn.disabled = currentSpread <= 1;
+    const currentEntry = notebookData.pages[pageNum] || null;
+    const savedCol = (currentEntry?.collection || "").trim();
+    const savedSub = (currentEntry?.subject || "").trim();
+    const effectiveBefore = getEffectiveTopicAtPage(pageNum);
+    const contextCol = typedCol || savedCol || effectiveBefore.collection || "";
 
-    if (updateUrl) {
-      const targetUrl = `/notitieboek/spread/${currentSpread}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState({ spread: currentSpread }, "", targetUrl);
+    function revertInputs(focusTarget = null) {
+      isRevertingTopicInput = true;
+      colInput.value = prevCol;
+      subInput.value = prevSub;
+      queueMicrotask(() => {
+        isRevertingTopicInput = false;
+        focusTarget?.focus();
+      });
+    }
+
+    // Geen wijziging ten opzichte van wat op deze pagina is opgeslagen / getoond
+    if (
+      typedCol.toLowerCase() === savedCol.toLowerCase() &&
+      typedSub.toLowerCase() === savedSub.toLowerCase() &&
+      typedCol.toLowerCase() === prevCol.toLowerCase() &&
+      typedSub.toLowerCase() === prevSub.toLowerCase()
+    ) {
+      renderPageHeader(side, pageNum, currentEntry, isLeft ? leftHeaderEl : rightHeaderEl);
+      return;
+    }
+
+    // Als de collectienaam is verwijderd, check of het onderwerp al bestaat in de vorige collectie
+    if (!typedCol && prevCol && typedSub) {
+      const fallbackCol = getEffectiveTopicAtPage(pageNum - 1).collection.trim();
+      const existingSubInFallback = findSubjectOccurrence(typedSub, fallbackCol, pageNum);
+      if (existingSubInFallback) {
+        alert(
+          `De collectie kan niet worden verwijderd omdat het onderwerp "${typedSub}" al bestaat in ${
+            fallbackCol ? `de collectie "${fallbackCol}"` : "de vorige collectie"
+          } op pagina ${existingSubInFallback.displayPage}.`
+        );
+        revertInputs(colInput);
+        return;
       }
     }
 
-    isRenderingSpread = false;
+    // Bestaande collectie buiten huidige collectie / bladzijde
+    if (typedCol) {
+      const existingCol = findCollectionOccurrence(typedCol, pageNum);
+      const alreadyInCol = isPageInsideCollection(pageNum, typedCol);
+      if (existingCol && !alreadyInCol) {
+        alert(`Deze collectie bestaat al op pagina ${existingCol.displayPage}.`);
+        revertInputs(colInput);
+        return;
+      }
+    }
+
+    // Bestaand onderwerp binnen dezelfde collectie buiten huidig onderwerp
+    if (typedSub) {
+      const existingSub = findSubjectOccurrence(typedSub, contextCol, pageNum);
+      const alreadyInSub = isPageInsideSubject(pageNum, typedSub);
+      if (existingSub && !alreadyInSub) {
+        alert(
+          `Dit onderwerp bestaat al op pagina ${existingSub.displayPage}. Vul een andere onderwerpnaam in om op te slaan.`
+        );
+        revertInputs(subInput);
+        return;
+      }
+    }
+
+    const cleanHtml = normalizeHtmlContent(quill.getSemanticHTML());
+
+    if (!cleanHtml && !typedCol && !typedSub) {
+      delete notebookData.pages[pageNum];
+      dirtyPages.delete(pageNum);
+      if (persistedPages.has(pageNum)) {
+        pendingDeletes.add(pageNum);
+      }
+    } else {
+      const entry = ensurePageEntry(pageNum);
+      entry.page_number = pageNum;
+      entry.content = cleanHtml;
+      entry.collection = typedCol;
+      entry.subject = typedSub;
+      notebookData.pages[pageNum] = entry;
+      dirtyPages.add(pageNum);
+      pendingDeletes.delete(pageNum);
+    }
+
+    persistLocalData();
+
+    if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
+      await syncChangesAndRenumber({ refreshAfterDelete: true });
+    }
+
+    await renderSpread(currentSpread, false);
   }
 
-  function goToPage(pageNumber) {
-    const num = parseInt(pageNumber, 10);
-    if (!num || num < 1) return;
-    const targetSpread = Math.ceil(num / 2);
-    renderSpread(targetSpread);
-  }
+  function updatePageStateFromHtml(pageNumber, rawHtml, { markForDeleteIfCleared = false } = {}) {
+    if (!pageNumber) return;
 
-  async function sendPageToBackend(entry) {
-    try {
-      await fetch("/api/notebook/page", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(entry),
-      });
-    } catch {
-      // Negeer netwerkfouten tijdens lokaal testen totdat de backend-route staat
+    const cleanHtml = normalizeHtmlContent(rawHtml);
+    const existingEntry = notebookData.pages[pageNumber];
+    const previousHtml = normalizeHtmlContent(existingEntry?.content || "");
+    const existingCol = (existingEntry?.collection || "").trim();
+    const existingSub = (existingEntry?.subject || "").trim();
+
+    if (!cleanHtml && !existingCol && !existingSub) {
+      delete notebookData.pages[pageNumber];
+      dirtyPages.delete(pageNumber);
+
+      if (markForDeleteIfCleared && persistedPages.has(pageNumber)) {
+        pendingDeletes.add(pageNumber);
+      }
+      return;
+    }
+
+    notebookData.pages[pageNumber] = {
+      page_number: pageNumber,
+      collection: existingCol,
+      subject: existingSub,
+      content: cleanHtml,
+    };
+
+    pendingDeletes.delete(pageNumber);
+
+    if (previousHtml !== cleanHtml || !persistedPages.has(pageNumber)) {
+      if (hasMeaningfulContent(notebookData.pages[pageNumber])) {
+        dirtyPages.add(pageNumber);
+      }
     }
   }
 
-  function scheduleSave(side) {
-    const { leftPage, rightPage } = getSpreadPages(currentSpread);
-    const pageNumber = side === "left" ? leftPage : rightPage;
-    const quill = side === "left" ? leftQuill : rightQuill;
-    const entry = ensurePageEntry(pageNumber);
+  function captureVisiblePagesToState(
+    leftPage = renderedLeftPage,
+    rightPage = renderedRightPage,
+    { markForDeleteIfCleared = false } = {}
+  ) {
+    if (leftPage !== null) {
+      updatePageStateFromHtml(leftPage, leftQuill.getSemanticHTML(), { markForDeleteIfCleared });
+    }
+    if (rightPage !== null) {
+      updatePageStateFromHtml(rightPage, rightQuill.getSemanticHTML(), { markForDeleteIfCleared });
+    }
+    if (leftPage !== null || rightPage !== null) {
+      persistLocalData();
+    }
+  }
 
-    entry.content = quill.getSemanticHTML();
+  async function renderSpread(spread, updateUrl = true) {
+    if (!isRenderingSpread && (renderedLeftPage !== null || renderedRightPage !== null)) {
+      captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+      if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
+        await syncChangesAndRenumber();
+      }
+    }
+
+    isRenderingSpread = true;
+    try {
+      currentSpread = Math.max(1, spread);
+      const { leftPage: leftBookPage, rightPage: rightBookPage } = getSpreadPages(currentSpread);
+
+      const indexPages = getIndexPages();
+      const indexCount = indexPages.length;
+      const hasOddIndexCount = indexCount % 2 === 1;
+      const reservedBookPages = getIndexReservedBookPages(indexCount);
+
+      if (leftPageNumEl) leftPageNumEl.textContent = leftBookPage;
+      if (rightPageNumEl) rightPageNumEl.textContent = rightBookPage;
+
+      function renderSide(side, bookPage) {
+        const isLeft = side === "left";
+        const indexEl = isLeft ? leftIndexEl : rightIndexEl;
+        const editorEl = isLeft ? leftEditorEl : rightEditorEl;
+        const headerEl = isLeft ? leftHeaderEl : rightHeaderEl;
+        const insertBtn = isLeft ? insertPageLeftBtn : insertPageRightBtn;
+        const quill = isLeft ? leftQuill : rightQuill;
+
+        if (bookPage <= indexCount) {
+          indexEl?.classList.remove("hidden");
+          editorEl?.classList.add("hidden");
+          headerEl?.classList.add("hidden");
+          if (insertBtn) insertBtn.style.visibility = "hidden";
+
+          renderIndexPage(
+            indexEl,
+            indexPages[bookPage - 1],
+            indexCount,
+            reservedBookPages,
+            bookPage === 1
+          );
+          return null;
+        }
+
+        const isBlankRightAfterOddIndex =
+          !isLeft && hasOddIndexCount && bookPage === indexCount + 1;
+
+        if (isBlankRightAfterOddIndex) {
+          indexEl?.classList.add("hidden");
+          if (indexEl) indexEl.innerHTML = "";
+          editorEl?.classList.add("hidden");
+          headerEl?.classList.add("hidden");
+          if (insertBtn) insertBtn.style.visibility = "hidden";
+          return null;
+        }
+
+        indexEl?.classList.add("hidden");
+        editorEl?.classList.remove("hidden");
+        if (insertBtn) insertBtn.style.visibility = "visible";
+
+        const notePageNum = bookPage - reservedBookPages;
+        const entry = notebookData.pages[notePageNum] || null;
+        setQuillHtml(quill, entry?.content || "");
+        renderPageHeader(side, notePageNum, entry, headerEl);
+        return notePageNum;
+      }
+
+      renderedLeftPage = renderSide("left", leftBookPage);
+      renderedRightPage = renderSide("right", rightBookPage);
+
+      if (prevBtn) prevBtn.disabled = currentSpread <= 1;
+
+      if (updateUrl) {
+        const targetUrl = `/notitieboek/spread/${currentSpread}`;
+        if (window.location.pathname !== targetUrl) {
+          window.history.pushState({ spread: currentSpread }, "", targetUrl);
+        }
+      }
+    } finally {
+      isRenderingSpread = false;
+    }
+  }
+
+  function goToBookPage(bookPageNumber) {
+    const num = parseInt(bookPageNumber, 10);
+    if (!num || num < 1) return;
+    renderSpread(Math.ceil(num / 2));
+  }
+
+  async function sendPageToBackend(entry, { useKeepalive = false } = {}) {
+    if (!hasMeaningfulContent(entry)) return false;
+
+    const cleanContent = normalizeHtmlContent(entry.content);
+    const res = await fetch("/api/notebook/page", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        page_number: entry.page_number,
+        collection: (entry.collection || "").trim(),
+        subject: (entry.subject || "").trim(),
+        content: cleanContent,
+      }),
+      keepalive: useKeepalive,
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    persistedPages.add(entry.page_number);
+    return true;
+  }
+
+  async function deleteClearedPageInBackend(pageNumber, { useKeepalive = false } = {}) {
+    const res = await fetch("/api/notebook/page", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        page_number: pageNumber,
+        collection: "",
+        subject: "",
+        content: "",
+      }),
+      keepalive: useKeepalive,
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+  }
+
+  async function syncChangesAndRenumber({ useKeepalive = false, refreshAfterDelete = true } = {}) {
+    if (isSyncing) return;
+    if (dirtyPages.size === 0 && pendingDeletes.size === 0) return;
+
+    isSyncing = true;
+    let deletedAny = false;
+
+    try {
+      const pagesToSave = Array.from(dirtyPages).sort((a, b) => a - b);
+      for (const pageNum of pagesToSave) {
+        const entry = notebookData.pages[pageNum];
+        if (!entry || !hasMeaningfulContent(entry)) {
+          dirtyPages.delete(pageNum);
+          delete notebookData.pages[pageNum];
+          if (persistedPages.has(pageNum)) {
+            pendingDeletes.add(pageNum);
+          }
+          continue;
+        }
+
+        try {
+          await sendPageToBackend({ ...entry, page_number: pageNum }, { useKeepalive });
+          dirtyPages.delete(pageNum);
+        } catch {
+          // Blijf in dirtyPages staan voor een volgende poging
+        }
+      }
+
+      const pagesToDelete = Array.from(pendingDeletes).sort((a, b) => b - a);
+      for (const pageNum of pagesToDelete) {
+        try {
+          await deleteClearedPageInBackend(pageNum, { useKeepalive });
+          pendingDeletes.delete(pageNum);
+          persistedPages.delete(pageNum);
+          deletedAny = true;
+        } catch {
+          // Blijf in pendingDeletes staan voor een volgende poging
+        }
+      }
+
+      persistLocalData();
+
+      if (deletedAny && refreshAfterDelete && !useKeepalive) {
+        notebookData = await loadNotebookFromBackend();
+        dirtyPages.clear();
+        pendingDeletes.clear();
+        await renderSpread(currentSpread, false);
+      }
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  async function handlePageBlur(side, pageNumber) {
+    if (!pageNumber) return;
+    const quill = side === "left" ? leftQuill : rightQuill;
+    updatePageStateFromHtml(pageNumber, quill.getSemanticHTML(), { markForDeleteIfCleared: true });
     persistLocalData();
 
-    clearTimeout(saveTimers[side]);
-    saveTimers[side] = setTimeout(() => {
-      sendPageToBackend(entry);
-    }, 500);
+    if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
+      await syncChangesAndRenumber();
+    }
+  }
+
+  function markPageDirty(side) {
+    const pageNumber = side === "left" ? renderedLeftPage : renderedRightPage;
+    if (!pageNumber) return;
+    const quill = side === "left" ? leftQuill : rightQuill;
+
+    updatePageStateFromHtml(pageNumber, quill.getSemanticHTML(), { markForDeleteIfCleared: false });
+    persistLocalData();
   }
 
   function isOverflowing(quill) {
@@ -245,25 +892,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function moveOverflowToNextPage(side, pageNumber) {
-    if (isPaginating || isRenderingSpread) return;
+    if (!pageNumber || isPaginating || isRenderingSpread) return;
 
     const quill = side === "left" ? leftQuill : rightQuill;
     if (!isOverflowing(quill)) return;
 
     isPaginating = true;
     try {
-      const currentEntry = ensurePageEntry(pageNumber);
-      const nextPageNumber = pageNumber + 1;
-      const nextEntry = ensurePageEntry(nextPageNumber);
-
-      // Neem collectie/onderwerp over als de volgende pagina nog leeg is in meta-data
-      if (!nextEntry.collection && currentEntry.collection) {
-        nextEntry.collection = currentEntry.collection;
-      }
-      if (!nextEntry.subject && currentEntry.subject) {
-        nextEntry.subject = currentEntry.subject;
-      }
-
       const length = quill.getLength();
       if (length <= 1) return;
 
@@ -278,29 +913,29 @@ document.addEventListener("DOMContentLoaded", () => {
       const tempDiv = document.createElement("div");
       const tempQuill = new Quill(tempDiv, { modules: { toolbar: false } });
       tempQuill.setContents(deltaSlice);
-      const movedHtml = tempQuill.getSemanticHTML().trim();
+      const movedHtml = normalizeHtmlContent(tempQuill.getSemanticHTML().trim());
 
-      if (!movedHtml || movedHtml === "<p></p>" || movedHtml === "<p><br></p>") return;
+      if (!movedHtml) return;
 
-      // Verwijder het verplaatste blok uit de huidige pagina
       quill.deleteText(lineStart, lineLength, "silent");
-      currentEntry.content = quill.getSemanticHTML();
+      const updatedCurrentHtml = normalizeHtmlContent(quill.getSemanticHTML());
+      updatePageStateFromHtml(pageNumber, updatedCurrentHtml, { markForDeleteIfCleared: true });
 
-      const existingNextHtml = (nextEntry.content || "").trim();
-      nextEntry.content =
-        existingNextHtml && existingNextHtml !== "<p></p>"
-          ? `${movedHtml}${existingNextHtml}`
-          : movedHtml;
+      const nextPageNumber = pageNumber + 1;
+      const existingNextHtml = normalizeHtmlContent(notebookData.pages[nextPageNumber]?.content || "");
+      const combinedNextHtml = existingNextHtml ? `${movedHtml}${existingNextHtml}` : movedHtml;
+      updatePageStateFromHtml(nextPageNumber, combinedNextHtml, { markForDeleteIfCleared: false });
 
       persistLocalData();
-      await sendPageToBackend(currentEntry);
-      await sendPageToBackend(nextEntry);
+      await syncChangesAndRenumber({ refreshAfterDelete: false });
 
-      const { rightPage } = getSpreadPages(currentSpread);
-      if (side === "left" && rightPage === nextPageNumber) {
+      if (side === "left" && renderedRightPage === nextPageNumber) {
         isRenderingSpread = true;
-        setQuillHtml(rightQuill, nextEntry.content);
-        isRenderingSpread = false;
+        try {
+          setQuillHtml(rightQuill, notebookData.pages[nextPageNumber]?.content || "");
+        } finally {
+          isRenderingSpread = false;
+        }
 
         if (isOverflowing(rightQuill)) {
           await moveOverflowToNextPage("right", nextPageNumber);
@@ -311,7 +946,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Opmaakknoppen in het hamburger-dropdownmenu
   function updateActiveFormatButtons() {
     const range = activeQuill.getSelection();
     const current = range ? activeQuill.getFormat(range) : {};
@@ -364,22 +998,19 @@ document.addEventListener("DOMContentLoaded", () => {
   rightQuill.on("selection-change", updateActiveFormatButtons);
 
   leftQuill.on("text-change", async (_delta, _old, source) => {
-    if (isRenderingSpread || isPaginating || source !== "user") return;
+    if (isRenderingSpread || isPaginating || source !== "user" || !renderedLeftPage) return;
     updateActiveFormatButtons();
-    const { leftPage } = getSpreadPages(currentSpread);
-    scheduleSave("left");
-    await moveOverflowToNextPage("left", leftPage);
+    markPageDirty("left");
+    await moveOverflowToNextPage("left", renderedLeftPage);
   });
 
   rightQuill.on("text-change", async (_delta, _old, source) => {
-    if (isRenderingSpread || isPaginating || source !== "user") return;
+    if (isRenderingSpread || isPaginating || source !== "user" || !renderedRightPage) return;
     updateActiveFormatButtons();
-    const { rightPage } = getSpreadPages(currentSpread);
-    scheduleSave("right");
-    await moveOverflowToNextPage("right", rightPage);
+    markPageDirty("right");
+    await moveOverflowToNextPage("right", renderedRightPage);
   });
 
-  // Hamburger-dropdownmenu openen/sluiten
   function setMenuOpen(isOpen) {
     if (!formatDropdown || !formatToggleBtn) return;
     formatDropdown.classList.toggle("hidden", !isOpen);
@@ -392,25 +1023,65 @@ document.addEventListener("DOMContentLoaded", () => {
     setMenuOpen(!isOpen);
   });
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+  document.addEventListener("click", (e) => {
+    if (
+      formatDropdown &&
+      !formatDropdown.classList.contains("hidden") &&
+      !formatDropdown.contains(e.target) &&
+      e.target !== formatToggleBtn
+    ) {
       setMenuOpen(false);
+    }
+
+    if (!leftCollectionInput?.contains(e.target) && !leftCollectionDropdown?.contains(e.target)) {
+      hideCollectionDropdown("left");
+    }
+    if (!rightCollectionInput?.contains(e.target) && !rightCollectionDropdown?.contains(e.target)) {
+      hideCollectionDropdown("right");
     }
   });
 
-  [leftCollectionSelect, rightCollectionSelect].forEach((selectEl) => {
-    selectEl?.addEventListener("change", () => {
-      if (selectEl.value) {
-        goToPage(selectEl.value);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setMenuOpen(false);
+      hideCollectionDropdown("left");
+      hideCollectionDropdown("right");
+    }
+  });
+
+  leftCollectionInput?.addEventListener("focus", () => {
+    if (renderedLeftPage) {
+      renderCurrentCollectionDropdown("left", renderedLeftPage);
+    }
+  });
+
+  rightCollectionInput?.addEventListener("focus", () => {
+    if (renderedRightPage) {
+      renderCurrentCollectionDropdown("right", renderedRightPage);
+    }
+  });
+
+  [leftCollectionInput, leftSubjectInput].forEach((inputEl) => {
+    inputEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleTopicInputSubmit("left");
       }
+    });
+    inputEl?.addEventListener("change", () => {
+      handleTopicInputSubmit("left");
     });
   });
 
-  [leftSubjectSelect, rightSubjectSelect].forEach((selectEl) => {
-    selectEl?.addEventListener("change", () => {
-      if (selectEl.value) {
-        goToPage(selectEl.value);
+  [rightCollectionInput, rightSubjectInput].forEach((inputEl) => {
+    inputEl?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleTopicInputSubmit("right");
       }
+    });
+    inputEl?.addEventListener("change", () => {
+      handleTopicInputSubmit("right");
     });
   });
 
@@ -439,68 +1110,93 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const insertPageLeftBtn = document.getElementById("insert-page-left-btn");
-  const insertPageRightBtn = document.getElementById("insert-page-right-btn");
-
   async function insertBlankPageAfterSide(side) {
     if (isRenderingSpread || isPaginating) return;
 
-    // Sla lopende wijzigingen direct op voordat pagina's verschuiven
-    clearTimeout(saveTimers.left);
-    clearTimeout(saveTimers.right);
+    const anchorNotePage = side === "left" ? renderedLeftPage : renderedRightPage;
+    if (!anchorNotePage) return;
 
-    const { leftPage, rightPage } = getSpreadPages(currentSpread);
-    const anchorPage = side === "left" ? leftPage : rightPage;
-    const anchorQuill = side === "left" ? leftQuill : rightQuill;
-    const targetPage = anchorPage + 1;
+    captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+    await syncChangesAndRenumber({ refreshAfterDelete: false });
 
-    const anchorEntry = ensurePageEntry(anchorPage);
-    anchorEntry.content = anchorQuill.getSemanticHTML();
+    // Voorkom dat renderSpread() straks de oude Quill-inhoud terugschrijft op de verschoven paginanummers
+    renderedLeftPage = null;
+    renderedRightPage = null;
 
-    // Schuif in notebookData alle pagina's >= targetPage één plek op (van hoog naar laag)
+    const targetNotePage = anchorNotePage + 1;
+
     const sortedPageNums = Object.keys(notebookData.pages)
       .map((n) => parseInt(n, 10))
-      .filter((n) => n >= targetPage)
+      .filter((n) => !Number.isNaN(n) && n >= targetNotePage)
       .sort((a, b) => b - a);
+
+    const hasShiftedPages = sortedPageNums.length > 0;
 
     sortedPageNums.forEach((pageNum) => {
       const movedEntry = notebookData.pages[pageNum];
       movedEntry.page_number = pageNum + 1;
       notebookData.pages[pageNum + 1] = movedEntry;
+      delete notebookData.pages[pageNum];
+
+      if (dirtyPages.has(pageNum)) {
+        dirtyPages.delete(pageNum);
+        dirtyPages.add(pageNum + 1);
+      }
+      if (persistedPages.has(pageNum)) {
+        persistedPages.delete(pageNum);
+        persistedPages.add(pageNum + 1);
+      }
+      if (pendingDeletes.has(pageNum)) {
+        pendingDeletes.delete(pageNum);
+        pendingDeletes.add(pageNum + 1);
+      }
     });
 
-    // Maak de nieuwe lege pagina op targetPage
-    notebookData.pages[targetPage] = {
-      page_number: targetPage,
-      collection: anchorEntry.collection || "",
-      subject: anchorEntry.subject || "",
-      content: "",
-    };
+    // Zorg dat de ingevoegde pagina gegarandeerd leeg is
+    delete notebookData.pages[targetNotePage];
+    dirtyPages.delete(targetNotePage);
+    pendingDeletes.delete(targetNotePage);
 
     persistLocalData();
 
-    try {
-      await sendPageToBackend(anchorEntry);
-      await fetch("/api/notebook/insert-page", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          page: targetPage,
-          collection: anchorEntry.collection || "",
-          subject: anchorEntry.subject || "",
-        }),
-      });
-    } catch {
-      // Blijf lokaal werken als de backend nog niet draait
+    if (hasShiftedPages) {
+      try {
+        await fetch("/api/notebook/insert-page", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ page: targetNotePage }),
+        });
+      } catch {
+        // Blijf lokaal werken als de backend nog niet draait
+      }
     }
 
-    // Blader direct naar de spread waar de nieuwe lege pagina op staat
-    const targetSpread = Math.ceil(targetPage / 2);
-    renderSpread(targetSpread);
+    const reserved = getIndexReservedBookPages(getIndexPages().length);
+    const targetSpread = Math.ceil((targetNotePage + reserved) / 2);
+    await renderSpread(targetSpread);
   }
 
   insertPageLeftBtn?.addEventListener("click", () => insertBlankPageAfterSide("left"));
   insertPageRightBtn?.addEventListener("click", () => insertBlankPageAfterSide("right"));
 
-  renderSpread(currentSpread, false);
+  setInterval(() => {
+    syncChangesAndRenumber({ refreshAfterDelete: false });
+  }, 10000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+      syncChangesAndRenumber({ useKeepalive: true, refreshAfterDelete: false });
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+    syncChangesAndRenumber({ useKeepalive: true, refreshAfterDelete: false });
+  });
+
+  (async function initNotebook() {
+    notebookData = await loadNotebookFromBackend();
+    await renderSpread(currentSpread, false);
+  })();
 });

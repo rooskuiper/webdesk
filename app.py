@@ -7,9 +7,11 @@ from sqlalchemy.orm import scoped_session, sessionmaker
 from werkzeug.security import check_password_hash, generate_password_hash
 from zoneinfo import ZoneInfo
 import icalendar
+import math
 import recurring_ical_events
 import requests
 import bleach
+import re
 
 from helpers import *
 
@@ -22,6 +24,11 @@ if not os.getenv("WEBDESK_URL"):
     raise RuntimeError("WEBDESK_URL is not set")
 
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("WEBDESK_URL")
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "connect_args": {
+        "options": "-c client_encoding=utf8"
+        }
+}
 db.init_app(app)
 
 # Configure session to use filesystem
@@ -77,9 +84,6 @@ def register():
         db.session.add(new_user)
         db.session.commit()
 
-        # rows = User.query.filter_by(username=username).all()
-        # session["user_id"] = rows[0].id
-
         return redirect("/")
 
     else:
@@ -92,7 +96,6 @@ def login():
     # Forget any user_id
     session.clear()
 
-     # User reached route via POST (as by submitting a form via POST)
     if request.method == "POST":
 
         username = (request.form.get("username") or "").strip()
@@ -114,10 +117,7 @@ def login():
                 username=username,
             )
 
-        # Remember which user has logged in
         session["user_id"] = user.id
-
-        # Redirect user to home page
         return redirect("/")
 
     else:
@@ -129,10 +129,7 @@ def login():
 def logout():
     """Log user out"""
 
-    # Forget any user_id
     session.clear()
-
-    # Redirect user to login form
     return redirect("/")
 
 
@@ -144,7 +141,36 @@ def home():
 @app.route("/kalender")
 @login_required
 def kalender():
-    return render_template("kalender.html")
+    user_id = session["user_id"]
+    notes = (
+        Note.query.filter_by(user_id=user_id)
+        .order_by(Note.collection.asc(), Note.subject.asc(), Note.page.asc(), Note.id.asc())
+        .all()
+    )
+
+    seen_topics = set()
+    linked_topics = []
+
+    for n in notes:
+        col = (n.collection or "").strip()
+        sub = (n.subject or "").strip()
+        if not col and not sub:
+            continue
+
+        key = (col.lower(), sub.lower())
+        if key in seen_topics:
+            continue
+        seen_topics.add(key)
+
+        spread = math.ceil(n.page / 2)
+        linked_topics.append({
+            "collection": col,
+            "subject": sub,
+            "page": n.page,
+            "url": f"/notitieboek/spread/{spread}",
+        })
+
+    return render_template("kalender.html", linked_topics=linked_topics)
 
 @app.post("/api/import-ics")
 @login_required
@@ -170,12 +196,6 @@ def import_ics():
         sync_subscription(sub)
     except Exception:
         return jsonify({"error": "Kon de ICS-link niet ophalen of verwerken."}), 400
-
-    # try:
-    #     sync_subscription(sub)
-    # except Exception as e:
-    #     print("ICS IMPORT FOUT:", repr(e))
-    #     return jsonify({"error": f"Foutmelding: {str(e)}"}), 400
 
     return jsonify({"status": "ok"}), 201
 
@@ -228,6 +248,7 @@ def get_events():
     payload = []
     for ev in events:
         date_str = ev.date.isoformat()
+        collection_name, subject_name = resolve_topic_from_link(user_id, ev.link)
         payload.append({
             "id": ev.id,
             "title": ev.title,
@@ -236,6 +257,8 @@ def get_events():
             "extendedProps": {
                 "location": ev.location or "",
                 "note_url": ev.link,
+                "collection_name": collection_name,
+                "subject_name": subject_name,
             },
         })
 
@@ -245,6 +268,7 @@ def get_events():
 @app.post("/api/events")
 @login_required
 def create_event():
+    user_id = session["user_id"]
     data = request.get_json(silent=True) or {}
     ext = data.get("extendedProps") or {}
 
@@ -265,19 +289,21 @@ def create_event():
         return jsonify({"error": "Eindtijd moet na begintijd liggen."}), 400
 
     event = Event(
-        user_id=session["user_id"],
+        user_id=user_id,
         date=start_dt.date(),
         start=start_dt.time(),
         end=end_dt.time(),
         title=title,
         location=(ext.get("location") or "").strip() or None,
-        link=ext.get("note_url") or None,
+        link=(ext.get("note_url") or "").strip() or None,
         source="WebDesk",
         ics_uid=None,
     )
 
     db.session.add(event)
     db.session.commit()
+
+    collection_name, subject_name = resolve_topic_from_link(user_id, event.link)
 
     return jsonify({
         "id": event.id,
@@ -287,8 +313,80 @@ def create_event():
         "extendedProps": {
             "location": event.location or "",
             "note_url": event.link,
+            "collection_name": collection_name,
+            "subject_name": subject_name,
         },
     }), 201
+
+
+@app.put("/api/events/<int:event_id>")
+@app.patch("/api/events/<int:event_id>")
+@login_required
+def update_event(event_id):
+    user_id = session["user_id"]
+    event = Event.query.filter_by(id=event_id, user_id=user_id).first()
+    if not event:
+        return jsonify({"error": "Evenement niet gevonden."}), 404
+
+    data = request.get_json(silent=True) or {}
+    ext = data.get("extendedProps") or {}
+
+    title = (data.get("title") or "").strip()
+    start_str = data.get("start")
+    end_str = data.get("end")
+
+    if not title or not start_str or not end_str:
+        return jsonify({"error": "Ongeldige gegevens."}), 400
+
+    try:
+        start_dt = datetime.fromisoformat(start_str)
+        end_dt = datetime.fromisoformat(end_str)
+    except ValueError:
+        return jsonify({"error": "Ongeldige datum of tijd."}), 400
+
+    if end_dt <= start_dt:
+        return jsonify({"error": "Eindtijd moet na begintijd liggen."}), 400
+
+    raw_link = ext.get("note_url") if "note_url" in ext else data.get("link")
+    clean_link = (raw_link or "").strip() or None
+
+    event.date = start_dt.date()
+    event.start = start_dt.time()
+    event.end = end_dt.time()
+    event.title = title
+    event.location = (ext.get("location") or "").strip() or None
+    event.link = clean_link
+
+    db.session.commit()
+
+    collection_name, subject_name = resolve_topic_from_link(user_id, event.link)
+
+    return jsonify({
+        "id": event.id,
+        "title": event.title,
+        "start": f"{event.date.isoformat()}T{event.start.strftime('%H:%M:%S')}",
+        "end": f"{event.date.isoformat()}T{event.end.strftime('%H:%M:%S')}",
+        "extendedProps": {
+            "location": event.location or "",
+            "note_url": event.link,
+            "collection_name": collection_name,
+            "subject_name": subject_name,
+        },
+    }), 200
+
+
+@app.delete("/api/events/<int:event_id>")
+@login_required
+def delete_event(event_id):
+    user_id = session["user_id"]
+    event = Event.query.filter_by(id=event_id, user_id=user_id).first()
+    if not event:
+        return jsonify({"error": "Evenement niet gevonden."}), 404
+
+    db.session.delete(event)
+    db.session.commit()
+    return jsonify({"status": "deleted", "id": event_id}), 200
+
 
 @app.get("/api/calendar-week")
 @login_required
@@ -363,6 +461,10 @@ def sync_calendar_week():
 def sync_tasks():
     payload = request.get_json(silent=True) or {}
     tasks = (payload.get("tasks") or [])[:7]
+    if not isinstance(tasks, list):
+        return jsonify({"error": "Ongeldige takenlijst."}), 400
+    clean_tasks = tasks[:7]
+    return jsonify({"status": "ok", "count": len(clean_tasks)}), 200
 
 
 #           NOTEBOOK
@@ -370,11 +472,20 @@ def sync_tasks():
 
 ALLOWED_TAGS = ["p", "br", "strong", "b", "em", "i", "s", "strike", "u", "ul", "ol", "li", "h1", "h2", "h3"]
 
+def is_empty_note_html(html: str) -> bool:
+    if not html:
+        return True
+    cleaned = html.replace("&nbsp;", " ")
+    cleaned = re.sub(r"<[^>]+>", "", cleaned).strip()
+    return cleaned == ""
+
+
 @app.route("/notitieboek")
 @app.route("/notitieboek/spread/<int:spread>")
 @login_required
 def notebook(spread=1):
     return render_template("notitieboek.html", spread=max(1, spread))
+
 
 @app.get("/api/notebook")
 @login_required
@@ -383,13 +494,18 @@ def get_notebook():
     notes = Note.query.filter_by(user_id=user_id).order_by(Note.page.asc()).all()
     pages = {}
     for n in notes:
-        pages[n.page] = {
-            "page_number": n.page,
-            "collection": n.collection or "",
-            "subject": n.subject or "",
-            "content": n.note or "",
-        }
+        clean_note = (n.note or "").strip()
+        clean_col = (n.collection or "").strip()
+        clean_sub = (n.subject or "").strip()
+        if not is_empty_note_html(clean_note) or clean_col or clean_sub:
+            pages[n.page] = {
+                "page_number": n.page,
+                "collection": clean_col,
+                "subject": clean_sub,
+                "content": "" if is_empty_note_html(clean_note) else clean_note,
+            }
     return jsonify({"pages": pages}), 200
+
 
 @app.post("/api/notebook/page")
 @login_required
@@ -403,21 +519,48 @@ def save_notebook_page():
     clean_html = bleach.clean(data.get("content") or "", tags=ALLOWED_TAGS, strip=True)
     collection = (data.get("collection") or "").strip()
     subject = (data.get("subject") or "").strip()
+    has_content = not is_empty_note_html(clean_html)
+    has_topic = bool(collection or subject)
 
-    note = Note.query.filter_by(user_id=user_id, page=page).first()
-    if note:
-        note.collection = collection
-        note.subject = subject
-        note.note = clean_html
+    existing_note = Note.query.filter_by(user_id=user_id, page=page).first()
+
+    # Volledig leeg (geen tekst én geen collectie/onderwerp): verwijderen en hernummeren indien aanwezig
+    if not has_content and not has_topic:
+        if existing_note:
+            db.session.delete(existing_note)
+            db.session.flush()
+
+            following_notes = (
+                Note.query.filter(
+                    Note.user_id == user_id,
+                    Note.page > page,
+                )
+                .order_by(Note.page.asc())
+                .all()
+            )
+            for n in following_notes:
+                n.page -= 1
+
+            db.session.commit()
+            return jsonify({"status": "deleted_and_renumbered", "deleted_page": page}), 200
+
+        return jsonify({"status": "skipped"}), 200
+
+    normalized_html = clean_html if has_content else ""
+
+    if existing_note:
+        existing_note.collection = collection
+        existing_note.subject = subject
+        existing_note.note = normalized_html
     else:
-        note = Note(
+        new_note = Note(
             user_id=user_id,
             page=page,
             collection=collection,
             subject=subject,
-            note=clean_html,
+            note=normalized_html,
         )
-        db.session.add(note)
+        db.session.add(new_note)
 
     db.session.commit()
     return jsonify({"status": "ok"}), 200
@@ -428,12 +571,9 @@ def save_notebook_page():
 def insert_blank_page():
     data = request.get_json(silent=True) or {}
     target_page = max(1, int(data.get("page") or 1))
-    collection = (data.get("collection") or "").strip()
-    subject = (data.get("subject") or "").strip()
 
-    # Schuif alle pagina's vanaf target_page één plek op (van hoog naar laag)
     notes_to_shift = (
-        Note.query.filter_by(user_id=current_user.id)
+        Note.query.filter_by(user_id=session["user_id"])
         .filter(Note.page >= target_page)
         .order_by(Note.page.desc())
         .all()
@@ -442,15 +582,6 @@ def insert_blank_page():
     for note in notes_to_shift:
         note.page += 1
 
-    # Voeg de nieuwe lege pagina toe op target_page
-    blank_note = Note(
-        user_id=current_user.id,
-        collection=collection,
-        subject=subject,
-        page=target_page,
-        note="",
-    )
-    db.session.add(blank_note)
     db.session.commit()
 
     return jsonify({
@@ -458,7 +589,6 @@ def insert_blank_page():
         "inserted_page": target_page,
         "shifted_count": len(notes_to_shift),
     })
-
 
 if __name__ == "__main__":
     app.run(debug=True)

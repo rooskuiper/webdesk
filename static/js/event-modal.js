@@ -4,19 +4,61 @@ document.addEventListener("DOMContentLoaded", () => {
   const eventForm = document.getElementById("event-form");
   if (!eventForm) return;
 
-  function formatDutchDate(isoDateStr) {
-    if (!isoDateStr) return "";
-    const [year, month, day] = isoDateStr.split("-").map(Number);
-    if (!year || !month || !day) return isoDateStr;
-    return new Date(year, month - 1, day).toLocaleDateString("nl-NL", {
-      weekday: "short",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
+  const modalTitleEl = document.getElementById("event-modal-title");
+  const deleteBtn = document.getElementById("delete-event-btn");
+
+  let editingEventId = null;
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
   }
 
-  window.PlannerApp.formatDutchDate = formatDutchDate;
+  function toDateInputValue(d) {
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function toTimeInputValue(d) {
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "";
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function setCreateMode() {
+    editingEventId = null;
+    if (modalTitleEl) modalTitleEl.textContent = "Nieuw evenement";
+    deleteBtn?.classList.add("hidden");
+    eventForm.reset();
+    window.PlannerApp.resetPendingNote?.();
+  }
+
+  window.PlannerApp.prepareCreateEventModal = function () {
+    setCreateMode();
+  };
+
+  window.PlannerApp.openEditEventModal = function (fcEvent) {
+    if (!fcEvent) return;
+
+    editingEventId = fcEvent.id;
+    if (modalTitleEl) modalTitleEl.textContent = "Evenement bewerken";
+    deleteBtn?.classList.remove("hidden");
+
+    const dateInput = eventForm.querySelector('[name="date"]');
+    const startInput = eventForm.querySelector('[name="startTime"]');
+    const endInput = eventForm.querySelector('[name="endTime"]');
+    const titleInput = eventForm.querySelector('[name="title"]');
+    const locationInput = eventForm.querySelector('[name="location"]');
+
+    if (dateInput) dateInput.value = toDateInputValue(fcEvent.start);
+    if (startInput) startInput.value = toTimeInputValue(fcEvent.start);
+    if (endInput) endInput.value = toTimeInputValue(fcEvent.end);
+    if (titleInput) titleInput.value = fcEvent.title || "";
+
+    const props = fcEvent.extendedProps || {};
+    if (locationInput) locationInput.value = props.location || "";
+
+    window.PlannerApp.setPendingNoteFromEvent?.(props);
+    window.openModal?.("event-modal");
+  };
 
   const getDutchMessage = (field) => {
     if (field.validity.valueMissing) {
@@ -47,6 +89,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  deleteBtn?.addEventListener("click", async () => {
+    if (!editingEventId) return;
+    if (!confirm("Weet je zeker dat je dit evenement wilt verwijderen?")) return;
+
+    try {
+      const response = await fetch(`/api/events/${editingEventId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        alert(err.error || "Verwijderen van het evenement is mislukt.");
+        return;
+      }
+
+      await window.PlannerApp.calendar?.refetchEvents();
+    } catch (_) {
+      alert("Kon geen verbinding maken met de server.");
+      return;
+    }
+
+    setCreateMode();
+    window.closeModal?.("event-modal");
+  });
+
   eventForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
@@ -64,8 +131,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const data = new FormData(eventForm);
     const date = String(data.get("date") || "").trim();
-    const startTime = String(data.get("startTime") || "").trim();
-    const endTime = String(data.get("endTime") || "").trim();
+    const startTime = String(data.get("startTime") || "").trim().slice(0, 5);
+    const endTime = String(data.get("endTime") || "").trim().slice(0, 5);
     const title = String(data.get("title") || "").trim();
     const location = String(data.get("location") || "").trim();
 
@@ -78,31 +145,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const pendingNote = window.PlannerApp.pendingLinkedNote || null;
 
-    // Append note to the selected/created collection -> subject
-    window.PlannerApp.commitPendingNote?.({ title, date });
-
-    const newEvent = {
+    const eventPayload = {
       title,
       start: `${date}T${startTime}:00`,
       end: `${date}T${endTime}:00`,
       extendedProps: {
         location,
         note_url: pendingNote?.noteUrl || null,
-        note_text: pendingNote?.noteBody || "",
         collection_name: pendingNote?.collectionName || "",
         subject_name: pendingNote?.subjectName || "",
       },
     };
 
+    const isEditing = Boolean(editingEventId);
+    const url = isEditing ? `/api/events/${editingEventId}` : "/api/events";
+    const method = isEditing ? "PUT" : "POST";
+
     try {
-      const response = await fetch("/api/events", {
-        method: "POST",
+      const response = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newEvent),
+        body: JSON.stringify(eventPayload),
       });
 
       if (!response.ok) {
-        alert("Opslaan van het evenement is mislukt.");
+        const err = await response.json().catch(() => ({}));
+        alert(err.error || "Opslaan van het evenement is mislukt.");
         return;
       }
 
@@ -112,8 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    eventForm.reset();
-    window.PlannerApp.resetPendingNote?.();
+    setCreateMode();
     window.closeModal?.("event-modal");
   });
 });

@@ -209,15 +209,32 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  const editModeBtn = document.getElementById("toggle-edit-mode-btn");
+  let isEditMode = false;
+
+  function setEditMode(enabled) {
+    isEditMode = Boolean(enabled);
+    calendarEl?.classList.toggle("is-editing", isEditMode);
+    if (editModeBtn) {
+      editModeBtn.classList.toggle("is-active", isEditMode);
+      editModeBtn.setAttribute("aria-pressed", String(isEditMode));
+      editModeBtn.textContent = isEditMode ? "Bewerken: aan" : "Bewerken";
+    }
+  }
+
+  editModeBtn?.addEventListener("click", () => {
+    setEditMode(!isEditMode);
+  });
+
   // --- FullCalendar Setup ---
   const calendar = new FullCalendar.Calendar(calendarEl, {
     locale: "nl",
     firstDay: 1,
     initialView: "timeGridWeek",
     headerToolbar: {
-      left: "vandaagKnop prev",
-      center: "title",
-      right: "next verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
+      left: "vandaagKnop",
+      center: "prev title next",
+      right: "verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
     },
     customButtons: {
       vandaagKnop: {
@@ -228,19 +245,22 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       voegEventToeKnop: {
         text: "+",
+        hint: "Evenement toevoegen",
         click() {
+          window.PlannerApp.prepareCreateEventModal?.();
           openModal("event-modal");
         },
       },
       koppelAgendaKnop: {
         text: "⇆",
+        hint: "Agenda koppelen",
         click() {
           openModal("ics-modal");
         },
       },
       verversAgendaKnop: {
         text: "↻",
-        hint: "Agenda's verversen",
+        hint: "Koppelingen synchroniseren",
         click() {
           triggerCalendarSync(true);
         },
@@ -264,21 +284,40 @@ document.addEventListener("DOMContentLoaded", () => {
       loadWeekData(year, week);
     },
 
-    eventClick(info) {
-      const { note_url, location, collection_name, subject_name } = info.event.extendedProps;
+    eventContent(arg) {
+      const { note_url, collection_name, subject_name } = arg.event.extendedProps || {};
 
-      if (note_url) {
-        window.location.href = note_url;
-        return;
+      const container = document.createElement("div");
+      container.className = "fc-event-custom-content";
+
+      if (arg.timeText) {
+        const timeEl = document.createElement("div");
+        timeEl.className = "fc-event-time-label";
+        timeEl.textContent = arg.timeText;
+        container.appendChild(timeEl);
       }
 
-      const details = [
-        info.event.title,
-        location ? `Locatie: ${location}` : "",
-        collection_name ? `Map: ${collection_name} › ${subject_name}` : "",
-      ].filter(Boolean).join("\n");
+      const titleEl = document.createElement("div");
+      titleEl.className = "fc-event-title-label";
+      titleEl.textContent = arg.event.title;
+      container.appendChild(titleEl);
 
-      alert(details);
+      const labelParts = [collection_name, subject_name].filter(Boolean);
+      if (note_url && labelParts.length > 0) {
+        const linkEl = document.createElement("a");
+        linkEl.href = note_url;
+        linkEl.className = "fc-event-note-link";
+        linkEl.textContent = labelParts.join(" › ");
+        container.appendChild(linkEl);
+      }
+
+      return { domNodes: [container] };
+    },
+
+    eventClick(info) {
+      if (!isEditMode) return;
+      info.jsEvent.preventDefault();
+      window.PlannerApp.openEditEventModal?.(info.event);
     },
   });
 
@@ -362,14 +401,4 @@ document.addEventListener("DOMContentLoaded", () => {
       document.exitFullscreen();
     }
   });
-
-  fetch("/api/sync-subscriptions", { method: "POST" })
-    .then((res) => res.json())
-    .then((data) => {
-      if (data.updated) {
-        window.PlannerApp.calendar?.refetchEvents();
-      }
-    })
-    .catch(() => { }); // Stille foutafhandeling op de achtergrond
-
 });
