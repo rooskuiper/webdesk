@@ -330,8 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function notePageToDisplayPage(notePageNum) {
-    const reserved = getIndexReservedBookPages(getIndexPages().length);
-    return notePageNum + reserved;
+    return notePageNum;
   }
 
   function findCollectionOccurrence(collectionName, excludePage = null) {
@@ -442,7 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     dropdownEl?.classList.add("hidden");
   }
 
-  function renderIndexPage(containerEl, pageRows, indexCount, reservedBookPages, showTitle) {
+  function renderIndexPage(containerEl, pageRows, _indexCount, reservedBookPages, showTitle) {
     if (!containerEl) return;
 
     const itemsHtml = pageRows
@@ -451,7 +450,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return `<li class="index-empty">${row.label}</li>`;
         }
 
-        const displayPage = row.rawPage + reservedBookPages;
+        const targetSpread = Math.ceil((row.rawPage + reservedBookPages) / 2);
         const rowClass =
           row.type === "collection"
             ? "index-row index-row--collection"
@@ -459,9 +458,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return `
           <li class="${rowClass}">
-            <button type="button" class="index-link-btn" data-book-page="${displayPage}">
+            <button type="button" class="index-link-btn" data-target-spread="${targetSpread}">
               <span class="index-bullet-text">${row.label}</span>
-              <span class="index-page-num">${displayPage}</span>
             </button>
           </li>
         `;
@@ -475,9 +473,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     containerEl.querySelectorAll(".index-link-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const targetBookPage = parseInt(btn.dataset.bookPage, 10);
-        if (targetBookPage) {
-          goToBookPage(targetBookPage);
+        const targetSpread = parseInt(btn.dataset.targetSpread, 10);
+        if (targetSpread) {
+          renderSpread(targetSpread);
         }
       });
     });
@@ -699,15 +697,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const hasOddIndexCount = indexCount % 2 === 1;
       const reservedBookPages = getIndexReservedBookPages(indexCount);
 
-      if (leftPageNumEl) leftPageNumEl.textContent = leftBookPage;
-      if (rightPageNumEl) rightPageNumEl.textContent = rightBookPage;
-
       function renderSide(side, bookPage) {
         const isLeft = side === "left";
         const indexEl = isLeft ? leftIndexEl : rightIndexEl;
         const editorEl = isLeft ? leftEditorEl : rightEditorEl;
         const headerEl = isLeft ? leftHeaderEl : rightHeaderEl;
         const insertBtn = isLeft ? insertPageLeftBtn : insertPageRightBtn;
+        const pageNumEl = isLeft ? leftPageNumEl : rightPageNumEl;
         const quill = isLeft ? leftQuill : rightQuill;
 
         if (bookPage <= indexCount) {
@@ -715,6 +711,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editorEl?.classList.add("hidden");
           headerEl?.classList.add("hidden");
           if (insertBtn) insertBtn.style.visibility = "hidden";
+          if (pageNumEl) pageNumEl.textContent = "";
 
           renderIndexPage(
             indexEl,
@@ -735,6 +732,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editorEl?.classList.add("hidden");
           headerEl?.classList.add("hidden");
           if (insertBtn) insertBtn.style.visibility = "hidden";
+          if (pageNumEl) pageNumEl.textContent = "";
           return null;
         }
 
@@ -743,6 +741,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (insertBtn) insertBtn.style.visibility = "visible";
 
         const notePageNum = bookPage - reservedBookPages;
+        if (pageNumEl) pageNumEl.textContent = notePageNum;
+
         const entry = notebookData.pages[notePageNum] || null;
         setQuillHtml(quill, entry?.content || "");
         renderPageHeader(side, notePageNum, entry, headerEl);
@@ -763,12 +763,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       isRenderingSpread = false;
     }
-  }
-
-  function goToBookPage(bookPageNumber) {
-    const num = parseInt(bookPageNumber, 10);
-    if (!num || num < 1) return;
-    renderSpread(Math.ceil(num / 2));
   }
 
   async function sendPageToBackend(entry, { useKeepalive = false } = {}) {
@@ -1193,6 +1187,55 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("pagehide", () => {
     captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
     syncChangesAndRenumber({ useKeepalive: true, refreshAfterDelete: false });
+  });
+
+  const addEventMenuBtn = document.getElementById("add-event-menu-btn");
+
+  window.openModal = window.openModal || function (modalId) {
+    document.getElementById(modalId)?.classList.remove("hidden");
+  };
+
+  window.closeModal = window.closeModal || function (modalId) {
+    document.getElementById(modalId)?.classList.add("hidden");
+  };
+
+  document.querySelectorAll(".close-modal").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      btn.closest(".modal")?.classList.add("hidden");
+    });
+  });
+
+  addEventMenuBtn?.addEventListener("click", async () => {
+    setMenuOpen(false);
+    captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+    if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
+      await syncChangesAndRenumber({ refreshAfterDelete: false });
+    }
+
+    window.PlannerApp = window.PlannerApp || {};
+    window.PlannerApp.prepareCreateEventModal?.();
+
+    const activePageNum =
+      activeQuill === rightQuill
+        ? (renderedRightPage || renderedLeftPage)
+        : (renderedLeftPage || renderedRightPage);
+
+    if (activePageNum) {
+      const topic = getEffectiveTopicAtPage(activePageNum);
+      const col = (topic.collection || "").trim();
+      const sub = (topic.subject || "").trim();
+      if (col || sub) {
+        const reserved = getIndexReservedBookPages(getIndexPages().length);
+        const spread = Math.ceil((activePageNum + reserved) / 2);
+        window.PlannerApp.setPendingNoteFromEvent?.({
+          collection_name: col,
+          subject_name: sub,
+          note_url: `/notitieboek/spread/${spread}`,
+        });
+      }
+    }
+
+    window.openModal?.("event-modal");
   });
 
   (async function initNotebook() {

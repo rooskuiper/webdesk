@@ -14,7 +14,6 @@ import bleach
 import re
 
 from helpers import *
-
 from models import *
 
 app = Flask(__name__)
@@ -141,35 +140,7 @@ def home():
 @app.route("/kalender")
 @login_required
 def kalender():
-    user_id = session["user_id"]
-    notes = (
-        Note.query.filter_by(user_id=user_id)
-        .order_by(Note.collection.asc(), Note.subject.asc(), Note.page.asc(), Note.id.asc())
-        .all()
-    )
-
-    seen_topics = set()
-    linked_topics = []
-
-    for n in notes:
-        col = (n.collection or "").strip()
-        sub = (n.subject or "").strip()
-        if not col and not sub:
-            continue
-
-        key = (col.lower(), sub.lower())
-        if key in seen_topics:
-            continue
-        seen_topics.add(key)
-
-        spread = math.ceil(n.page / 2)
-        linked_topics.append({
-            "collection": col,
-            "subject": sub,
-            "page": n.page,
-            "url": f"/notitieboek/spread/{spread}",
-        })
-
+    linked_topics = get_linked_topics_for_user(session["user_id"])
     return render_template("kalender.html", linked_topics=linked_topics)
 
 @app.post("/api/import-ics")
@@ -259,6 +230,7 @@ def get_events():
                 "note_url": ev.link,
                 "collection_name": collection_name,
                 "subject_name": subject_name,
+                "source": ev.source,
             },
         })
 
@@ -315,6 +287,7 @@ def create_event():
             "note_url": event.link,
             "collection_name": collection_name,
             "subject_name": subject_name,
+            "source": ev.source,
         },
     }), 201
 
@@ -371,6 +344,7 @@ def update_event(event_id):
             "note_url": event.link,
             "collection_name": collection_name,
             "subject_name": subject_name,
+            "source": ev.source,
         },
     }), 200
 
@@ -484,7 +458,12 @@ def is_empty_note_html(html: str) -> bool:
 @app.route("/notitieboek/spread/<int:spread>")
 @login_required
 def notebook(spread=1):
-    return render_template("notitieboek.html", spread=max(1, spread))
+    linked_topics = get_linked_topics_for_user(session["user_id"])
+    return render_template(
+        "notitieboek.html",
+        spread=max(1, spread),
+        linked_topics=linked_topics,
+    )
 
 
 @app.get("/api/notebook")
@@ -527,6 +506,15 @@ def save_notebook_page():
     # Volledig leeg (geen tekst én geen collectie/onderwerp): verwijderen en hernummeren indien aanwezig
     if not has_content and not has_topic:
         if existing_note:
+            linked_events = Event.query.filter(
+                Event.user_id == user_id,
+                Event.link.isnot(None),
+            ).all()
+            event_snapshots = [
+                (ev, *resolve_topic_from_link(user_id, ev.link))
+                for ev in linked_events
+            ]
+
             db.session.delete(existing_note)
             db.session.flush()
 
@@ -541,6 +529,8 @@ def save_notebook_page():
             for n in following_notes:
                 n.page -= 1
 
+            db.session.flush()
+            sync_event_links_after_page_shift(user_id, event_snapshots)
             db.session.commit()
             return jsonify({"status": "deleted_and_renumbered", "deleted_page": page}), 200
 
@@ -569,11 +559,21 @@ def save_notebook_page():
 @app.route("/api/notebook/insert-page", methods=["POST"])
 @login_required
 def insert_blank_page():
+    user_id = session["user_id"]
     data = request.get_json(silent=True) or {}
     target_page = max(1, int(data.get("page") or 1))
 
+    linked_events = Event.query.filter(
+        Event.user_id == user_id,
+        Event.link.isnot(None),
+    ).all()
+    event_snapshots = [
+        (ev, *resolve_topic_from_link(user_id, ev.link))
+        for ev in linked_events
+    ]
+
     notes_to_shift = (
-        Note.query.filter_by(user_id=session["user_id"])
+        Note.query.filter_by(user_id=user_id)
         .filter(Note.page >= target_page)
         .order_by(Note.page.desc())
         .all()
@@ -582,6 +582,8 @@ def insert_blank_page():
     for note in notes_to_shift:
         note.page += 1
 
+    db.session.flush()
+    sync_event_links_after_page_shift(user_id, event_snapshots)
     db.session.commit()
 
     return jsonify({

@@ -2,12 +2,16 @@ from datetime import datetime, date, time, timedelta
 from flask import redirect, session
 from functools import wraps
 from zoneinfo import ZoneInfo
+import icalendar
+import math
 import re
 import requests
-import icalendar
 import recurring_ical_events
 
 from models import *
+
+INDEX_LINES_PER_PAGE = 16
+
 
 def login_required(f):
     """
@@ -22,8 +26,8 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-def sync_subscription(sub):
 
+def sync_subscription(sub):
     url = sub.ics_url.strip()
     if url.startswith("webcal://"):
         url = "https://" + url[len("webcal://"):]
@@ -83,6 +87,45 @@ def sync_subscription(sub):
     sub.last_synced = datetime.utcnow()
     db.session.commit()
 
+
+def _get_reserved_index_pages(notes):
+    """Berekent hetzelfde aantal gereserveerde index-boekpagina's als notitieboek.js."""
+    ordered_notes = sorted(notes, key=lambda n: (n.page, n.id or 0))
+    rows_count = 0
+    seen_collections = set()
+    seen_topics = set()
+    current_col = ""
+
+    for n in ordered_notes:
+        col = (n.collection or "").strip()
+        sub = (n.subject or "").strip()
+        has_text = bool(re.sub(r"<[^>]+>", "", (n.note or "").replace("&nbsp;", " ")).strip())
+
+        if not has_text and not col and not sub:
+            continue
+
+        if col:
+            current_col = col
+        eff_col = col or current_col
+
+        key = (eff_col.lower(), sub.lower())
+        if (eff_col or sub) and key not in seen_topics:
+            seen_topics.add(key)
+            if eff_col and eff_col.lower() not in seen_collections:
+                seen_collections.add(eff_col.lower())
+                rows_count += 1
+            if sub:
+                rows_count += 1
+
+    index_pages_count = max(1, math.ceil(rows_count / INDEX_LINES_PER_PAGE)) if rows_count > 0 else 1
+    return index_pages_count + 1 if index_pages_count % 2 == 1 else index_pages_count
+
+
+def _note_page_to_spread(note_page, reserved_pages):
+    display_page = note_page + reserved_pages
+    return math.ceil(display_page / 2)
+
+
 def resolve_topic_from_link(user_id, link):
     if not link:
         return "", ""
@@ -91,26 +134,129 @@ def resolve_topic_from_link(user_id, link):
         return "", ""
 
     spread = int(match.group(1))
-    left_page = spread * 2 - 1
-    right_page = spread * 2
-
-    # Zoek eerst op de pagina's van deze spread, of val terug op de laatst ingevulde collectie/onderwerp vóór deze spread
     notes = (
-        Note.query.filter(Note.user_id == user_id, Note.page <= right_page)
-        .order_by(Note.page.asc())
+        Note.query.filter_by(user_id=user_id)
+        .order_by(Note.page.asc(), Note.id.asc())
         .all()
     )
+    reserved = _get_reserved_index_pages(notes)
+
+    left_book_page = spread * 2 - 1
+    right_book_page = spread * 2
+    max_note_page = max(0, right_book_page - reserved)
 
     collection = ""
     subject = ""
+    current_col = ""
+
     for n in notes:
         col = (n.collection or "").strip()
         sub = (n.subject or "").strip()
         if col:
-            collection = col
-        if sub:
-            subject = sub
-        if n.page in (left_page, right_page) and (col or sub):
-            break
+            current_col = col
+        eff_col = col or current_col
+
+        if n.page <= max_note_page:
+            if eff_col:
+                collection = eff_col
+            if sub:
+                subject = sub
+
+        note_book_page = n.page + reserved
+        if note_book_page in (left_book_page, right_book_page) and (eff_col or sub):
+            collection = eff_col
+            subject = sub or subject
 
     return collection, subject
+
+
+def get_linked_topics_for_user(user_id):
+    notes = (
+        Note.query.filter_by(user_id=user_id)
+        .order_by(Note.page.asc(), Note.id.asc())
+        .all()
+    )
+    reserved = _get_reserved_index_pages(notes)
+
+    seen_topics = set()
+    linked_topics = []
+    current_collection = ""
+
+    for n in notes:
+        col = (n.collection or "").strip()
+        sub = (n.subject or "").strip()
+
+        if col:
+            current_collection = col
+        effective_col = col or current_collection
+
+        if not effective_col and not sub:
+            continue
+
+        key = (effective_col.lower(), sub.lower())
+        if key in seen_topics:
+            continue
+        seen_topics.add(key)
+
+        spread = _note_page_to_spread(n.page, reserved)
+        linked_topics.append({
+            "collection": effective_col,
+            "subject": sub,
+            "page": n.page,
+            "url": f"/notitieboek/spread/{spread}",
+        })
+
+    return linked_topics
+
+
+def get_current_note_url_for_topic(user_id, collection="", subject="", fallback_link=None, notes=None):
+    col_target = (collection or "").strip().lower()
+    sub_target = (subject or "").strip().lower()
+
+    if col_target or sub_target:
+        if notes is None:
+            notes = (
+                Note.query.filter_by(user_id=user_id)
+                .order_by(Note.page.asc(), Note.id.asc())
+                .all()
+            )
+        reserved = _get_reserved_index_pages(notes)
+        current_col = ""
+        for n in notes:
+            n_col = (n.collection or "").strip()
+            n_sub = (n.subject or "").strip()
+            if n_col:
+                current_col = n_col
+            eff_col = (n_col or current_col).lower()
+            eff_sub = n_sub.lower()
+
+            matched = (
+                (col_target and sub_target and eff_col == col_target and eff_sub == sub_target)
+                or (sub_target and not col_target and eff_sub == sub_target)
+                or (col_target and not sub_target and eff_col == col_target)
+            )
+            if matched:
+                spread = _note_page_to_spread(n.page, reserved)
+                return f"/notitieboek/spread/{spread}"
+
+    return fallback_link
+
+
+def sync_event_links_after_page_shift(user_id, snapshots):
+    if not snapshots:
+        return
+    notes = (
+        Note.query.filter_by(user_id=user_id)
+        .order_by(Note.page.asc(), Note.id.asc())
+        .all()
+    )
+    for ev, col_name, sub_name in snapshots:
+        updated_url = get_current_note_url_for_topic(
+            user_id=user_id,
+            collection=col_name,
+            subject=sub_name,
+            fallback_link=ev.link,
+            notes=notes,
+        )
+        if updated_url and updated_url != ev.link:
+            ev.link = updated_url

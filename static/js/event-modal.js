@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const deleteBtn = document.getElementById("delete-event-btn");
 
   let editingEventId = null;
+  let toastTimeoutId = null;
 
   function pad2(n) {
     return String(n).padStart(2, "0");
@@ -174,6 +175,10 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      if (!isEditing) {
+        showEventToast("Evenement toegevoegd aan de kalender");
+      }
+
       await window.PlannerApp.calendar?.refetchEvents();
     } catch (_) {
       alert("Kon geen verbinding maken met de server.");
@@ -183,4 +188,24 @@ document.addEventListener("DOMContentLoaded", () => {
     setCreateMode();
     window.closeModal?.("event-modal");
   });
+
+  function showEventToast(message) {
+    let toastEl = document.getElementById("event-toast");
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.id = "event-toast";
+      toastEl.className = "toast-bubble";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+    }
+
+    toastEl.textContent = message;
+    toastEl.classList.add("is-visible");
+
+    clearTimeout(toastTimeoutId);
+    toastTimeoutId = setTimeout(() => {
+      toastEl.classList.remove("is-visible");
+    }, 3000);
+  }
 });

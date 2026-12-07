@@ -378,3 +378,66 @@ footer {
 .form-row-inline > button {
   flex: 0 0 auto;
 }
+
+.toast-bubble {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1200;
+  background: rgba(255, 250, 240, 0.98);
+  color: #1f242d;
+  border: 1px solid rgba(90, 82, 71, 0.28);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.toast-bubble::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 250, 240, 0.98);
+  border-right: 1px solid rgba(90, 82, 71, 0.28);
+  border-bottom: 1px solid rgba(90, 82, 71, 0.28);
+  transform: rotate(45deg);
+}
+
+.toast-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fc-event.event-source-webdesk {
+  background-color: royalblue;
+  opacity: 30%;
+  border-color: royalblue;
+  color: #ffffff;
+}
+
+.fc-event.event-source-google_calendar {
+  background-color: mediumseagreen;
+  opacity: 30%;
+  border-color: mediumseagreen;
+  color: #ffffff;
+}
+
+.fc-event.event-source-mytimetable {
+  background-color: red;
+  opacity: 30%;
+  border-color: red;
+  color: #ffffff;
+}
+
+.fc-event.event-source-webdesk .fc-event-note-link,
+.fc-event.event-source-google_calendar .fc-event-note-link,
+.fc-event.event-source-mytimetable .fc-event-note-link{
+  color: inherit;
+}

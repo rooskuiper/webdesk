@@ -285,7 +285,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     eventContent(arg) {
-      const { note_url, collection_name, subject_name } = arg.event.extendedProps || {};
+      const { location, note_url, collection_name, subject_name } = arg.event.extendedProps || {};
 
       const container = document.createElement("div");
       container.className = "fc-event-custom-content";
@@ -302,6 +302,13 @@ document.addEventListener("DOMContentLoaded", () => {
       titleEl.textContent = arg.event.title;
       container.appendChild(titleEl);
 
+      if (location) {
+        const locationEl = document.createElement("div");
+        locationEl.className = "fc-event-location-label";
+        locationEl.textContent = location;
+        container.appendChild(locationEl);
+      }
+
       const labelParts = [collection_name, subject_name].filter(Boolean);
       if (note_url && labelParts.length > 0) {
         const linkEl = document.createElement("a");
@@ -312,6 +319,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       return { domNodes: [container] };
+    },
+
+    eventDidMount(info) {
+      const source = (info.event.extendedProps?.source || "").toLowerCase();
+      if (source) {
+        const safeClass = `event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`;
+        info.el.classList.add(safeClass);
+      }
     },
 
     eventClick(info) {
