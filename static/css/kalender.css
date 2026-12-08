@@ -56,15 +56,12 @@ footer {
   box-sizing: border-box;
 }
 
-/* Replace URLs with your static/img/... sticky note image paths */
 .sticky-tasks {
   background-color: khaki;
-  background-image: url("/static/img/sticky-yellow.png");
 }
 
 .sticky-notes {
   background-color: powderblue;
-  background-image: url("/static/img/sticky-amber.png");
 }
 
 .sticky-note h2 {
@@ -357,7 +354,7 @@ footer {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.6); /* Darker backdrop (increase up to ~0.75 for even darker) */
+  background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
@@ -493,7 +490,7 @@ footer {
 }
 
 .fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {
-  left: 45% !important;   /* Adjust indentation of the nested event */
+  left: 45% !important;
   right: 0% !important;
 }
 
