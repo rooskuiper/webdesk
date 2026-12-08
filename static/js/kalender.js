@@ -296,6 +296,19 @@ document.addEventListener("DOMContentLoaded", () => {
       loadWeekData(year, week);
     },
 
+    eventClassNames(arg) {
+      const source = (
+        arg.event.extendedProps?.source ||
+        arg.event._def?.extendedProps?.source ||
+        ""
+      )
+        .toString()
+        .toLowerCase();
+
+      if (!source) return [];
+      return [`event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`];
+    },
+
     eventContent(arg) {
       const { location, note_url, collection_name, subject_name } = arg.event.extendedProps || {};
 
@@ -419,7 +432,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (is24Hours) {
       calendar.setOption("slotMinTime", "00:00:00");
       calendar.setOption("slotMaxTime", "24:00:00");
-      calendar.render();
       calendarEl?.classList.add("hours-24");
     } else {
       calendar.setOption("slotMinTime", "09:00:00");

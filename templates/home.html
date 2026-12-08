@@ -8,6 +8,7 @@
   </head>
   <body>
     <main>
+        <img src="{{ weer_filepath }}" alt="Actueel weer: {{ weer_image }}" class="weer-foto"/>
         <div class="buttons-right">
             <button id="fullscreen-btn">🗖</button>
             <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
@@ -15,7 +16,7 @@
             </form>
         </div>
         <div class="scene">
-            <img src="static/images/home.jpg" alt="Study room" class="scene-bg">
+            <img src="static/images/home.png" alt="Study room" class="scene-bg">
             <a href="/kalender" class="hotspot hotspot--planner" aria-label="Open Kalender">
               <img src="static/images/kalender.jpg" alt="">
             </a>

@@ -222,7 +222,10 @@ footer {
 
 /* Base style for FullCalendar buttons */
 .fc .fc-button,
-.fc .fc-button-primary {
+.fc .fc-button-primary,
+.home-btn,
+.logout-btn,
+.fullscreen-btn {
   background-color: lightsteelblue;
   border-color: lightsteelblue;
   color: #ffffff;
@@ -275,7 +278,7 @@ footer {
   border: 12px solid burlywood;
   border-radius: 16px;
   padding: 8px;
-  background-color: snow; /* of seashell */
+  background-color: floralwhite; /* of snow */
   overflow: hidden;
   height: 75vh;
   overflow-y: auto;
@@ -305,16 +308,18 @@ footer {
 }
 
 /* Different subtle background colors for each day of the week */
-.fc .fc-col-header-cell.fc-day-mon { background-color: mistyrose; }
+/*.fc .fc-col-header-cell.fc-day-mon { background-color: mistyrose; }
 .fc .fc-col-header-cell.fc-day-tue { background-color: papayawhip; }
 .fc .fc-col-header-cell.fc-day-wed { background-color: lemonchiffon; }
 .fc .fc-col-header-cell.fc-day-thu { background-color: honeydew; }
 .fc .fc-col-header-cell.fc-day-fri { background-color: aliceblue; }
 .fc .fc-col-header-cell.fc-day-sat { background-color: lavender; }
-.fc .fc-col-header-cell.fc-day-sun { background-color: lavenderblush; }
+.fc .fc-col-header-cell.fc-day-sun { background-color: lavenderblush; }*/
 
 .fc .fc-col-header-cell {
+    background-color: papayawhip;
     font-size: 0.90rem;
+    word-spacing: 4px;
     padding: 2px;
 }
 
@@ -326,12 +331,8 @@ footer {
 }
 
 .fc-event-time-label {
-  font-size: 0.75em;
+  font-size: 0.75em !important;
   opacity: 0.9;
-}
-
-.fc-event-title-label {
-  font-weight: 600;
 }
 
 .fc-event-note-link {
@@ -424,25 +425,41 @@ footer {
   transform: translateY(0);
 }
 
+/*.fc-event.event-source-webdesk {
+  background-color: goldenrod;
+  border-color: goldenrod;
+}
+
+.fc-event.event-source-google_calendar {
+  background-color: palevioletred;
+  border-color: palevioletred;
+}
+
+.fc-event.event-source-mytimetable {
+  background-color: cadetblue;
+  border-color: cadetblue;
+}
+
+.fc-event {
+    color: ghostwhite;
+}*/
+
 .fc-event.event-source-webdesk {
   background-color: papayawhip;
-  /*opacity: 30%;*/
   border-color: papayawhip;
   color: goldenrod;
 }
 
 .fc-event.event-source-google_calendar {
   background-color: mistyrose;
-  /*opacity: 30%;*/
   border-color: mistyrose;
   color: palevioletred;
 }
 
 .fc-event.event-source-mytimetable {
-  background-color: lavender;
-  /*opacity: 30%;*/
-  border-color: lavender;
-  color: royalblue;
+  background-color: #C9DFEC;
+  border-color: #C9DFEC;
+  color: steelblue;
 }
 
 .fc-event:is(
@@ -476,7 +493,8 @@ footer {
 ) :is(
   .fc-event-title-label,
 ) {
-    font-size: 0.90rem !important;
+    font-size: 0.85rem !important;
+    font-weight: 600;
 }
 
 .fc-event:is(
@@ -486,7 +504,7 @@ footer {
 ) :is(
   .fc-event-location-label
 ) {
-    font-size: 0.80rem !important;
+    font-size: 0.75rem !important;
 }
 
 .fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {

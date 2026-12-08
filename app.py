@@ -1,20 +1,25 @@
 import os
+import re
+
 from datetime import datetime, date, time, timedelta
+from dotenv import load_dotenv
 from flask import Flask, session, render_template, request, redirect, jsonify
 from flask_session import Session
 from sqlalchemy import create_engine, func
 from sqlalchemy.orm import scoped_session, sessionmaker
 from werkzeug.security import check_password_hash, generate_password_hash
 from zoneinfo import ZoneInfo
+import bleach
 import icalendar
 import math
 import recurring_ical_events
 import requests
-import bleach
-import re
+import time
 
 from helpers import *
 from models import *
+
+load_dotenv()
 
 app = Flask(__name__)
 
@@ -35,6 +40,15 @@ app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 
 Session(app)
+
+API_KEY = os.getenv("WEERLIVE_API_KEY")
+CACHE_REFRESH = timedelta(minutes=10)
+
+_cache = {
+    "verloopt_op": datetime.min,
+    "weer_filepath": "static/images/sunny.jpg",
+    "weer_image": "zonnig",
+}
 
 @app.after_request
 def after_request(response):
@@ -135,7 +149,41 @@ def logout():
 @app.route("/")
 @login_required
 def home():
-    return render_template("home.html")
+    huidige_tijd = datetime.now()
+
+    if huidige_tijd >= _cache["verloopt_op"] and API_KEY:
+        try:
+            resp = requests.get(
+                f"https://weerlive.nl/api/weerlive_api_v2.php?key={API_KEY}&locatie=Amsterdam",
+                timeout=5,
+            )
+            resp.raise_for_status()
+            liveweer = (resp.json().get("liveweer") or [{}])[0]
+            weer_image = str(liveweer.get("image") or "").strip().lower()
+
+            if "nacht" in weer_image:
+                weer_filepath = "static/images/night.jpeg"
+            elif "sneeuw" in weer_image or "hagel" in weer_image:
+                weer_filepath = "static/images/snow.jpeg"
+            elif "regen" in weer_image or "buien" in weer_image or "bliksem" in weer_image or "onweer" in weer_image:
+                weer_filepath = "static/images/rain.jpeg"
+            elif "bewolkt" in weer_image or "mist" in weer_image and "licht" not in weer_image:
+                weer_filepath = "static/images/cloudy.jpeg"
+            else:
+                weer_filepath = "static/images/sunny.jpeg"
+
+            _cache["weer_filepath"] = weer_filepath
+            _cache["weer_image"] = weer_image or "sunny"
+            _cache["verloopt_op"] = huidige_tijd + CACHE_REFRESH
+        except requests.RequestException as exc:
+            app.logger.warning("Weerlive API fout: %s", exc)
+            _cache["verloopt_op"] = huidige_tijd + timedelta(seconds=60)
+
+    return render_template(
+        "home.html",
+        weer_filepath=_cache["weer_filepath"],
+        weer_image=_cache["weer_image"],
+    )
 
 @app.route("/kalender")
 @login_required
