@@ -1,6 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
   const calendarEl = document.getElementById("calendar");
-  const toggleBtn = document.getElementById("toggle-hours-btn");
 
   let is24Hours = false;
   let activeYear = null;
@@ -209,22 +208,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  const editModeBtn = document.getElementById("toggle-edit-mode-btn");
   let isEditMode = false;
 
   function setEditMode(enabled) {
     isEditMode = Boolean(enabled);
     calendarEl?.classList.toggle("is-editing", isEditMode);
-    if (editModeBtn) {
-      editModeBtn.classList.toggle("is-active", isEditMode);
-      editModeBtn.setAttribute("aria-pressed", String(isEditMode));
-      editModeBtn.textContent = isEditMode ? "Bewerken: aan" : "Bewerken";
+
+    const fcEditBtn = calendarEl?.querySelector(".fc-bewerkAgendaKnop-button");
+    if (fcEditBtn) {
+      fcEditBtn.classList.toggle("is-active", isEditMode);
+      fcEditBtn.setAttribute("aria-pressed", String(isEditMode));
+      fcEditBtn.setAttribute(
+        "title",
+        isEditMode ? "Bewerken uitschakelen" : "Evenementen bewerken"
+      );
     }
   }
-
-  editModeBtn?.addEventListener("click", () => {
-    setEditMode(!isEditMode);
-  });
 
   // --- FullCalendar Setup ---
   const calendar = new FullCalendar.Calendar(calendarEl, {
@@ -232,15 +231,21 @@ document.addEventListener("DOMContentLoaded", () => {
     firstDay: 1,
     initialView: "timeGridWeek",
     headerToolbar: {
-      left: "vandaagKnop",
+      left: "vandaagKnop weergaveKnop",
       center: "prev title next",
-      right: "verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
+      right: "bewerkAgendaKnop verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
     },
     customButtons: {
       vandaagKnop: {
         text: "vandaag",
         click() {
           calendar.today();
+        },
+      },
+      weergaveKnop: {
+        text: "24-uurs weergave",
+        click() {
+          toggle24Hours();
         },
       },
       voegEventToeKnop: {
@@ -263,6 +268,13 @@ document.addEventListener("DOMContentLoaded", () => {
         hint: "Koppelingen synchroniseren",
         click() {
           triggerCalendarSync(true);
+        },
+      },
+      bewerkAgendaKnop: {
+        text: "✎",
+        hint: "Evenementen bewerken",
+        click() {
+          setEditMode(!isEditMode);
         },
       },
     },
@@ -392,21 +404,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  toggleBtn?.addEventListener("click", () => {
+  function updateHoursToggleButton() {
+    const fcToggleBtn = calendarEl?.querySelector(".fc-weergaveKnop-button");
+    if (!fcToggleBtn) return;
+
+    fcToggleBtn.textContent = is24Hours ? "Standaard weergave" : "24-uurs weergave";
+    fcToggleBtn.classList.toggle("is-active", is24Hours);
+    fcToggleBtn.setAttribute("aria-pressed", String(is24Hours));
+  }
+
+  function toggle24Hours() {
     is24Hours = !is24Hours;
 
     if (is24Hours) {
       calendar.setOption("slotMinTime", "00:00:00");
       calendar.setOption("slotMaxTime", "24:00:00");
-      calendarEl.classList.add("hours-24");
-      toggleBtn.textContent = "Standaard weergave";
+      calendar.render();
+      calendarEl?.classList.add("hours-24");
     } else {
       calendar.setOption("slotMinTime", "09:00:00");
       calendar.setOption("slotMaxTime", "20:00:00");
-      calendarEl.classList.remove("hours-24");
-      toggleBtn.textContent = "24-uurs weergave";
+      calendarEl?.classList.remove("hours-24");
     }
-  });
+
+    updateHoursToggleButton();
+  }
 
   const fullscreenBtn = document.getElementById("fullscreen-btn");
   fullscreenBtn?.addEventListener("click", () => {

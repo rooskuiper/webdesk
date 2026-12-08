@@ -1,3 +1,14 @@
 # WebDesk
+(introductie)
 
-*Under construction...*  
+## Homepagina 
+
+## Kalender
+
+## To-do
+
+## Stickynote
+
+## Notitieboek
+
+*Under construction...*

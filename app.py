@@ -287,7 +287,7 @@ def create_event():
             "note_url": event.link,
             "collection_name": collection_name,
             "subject_name": subject_name,
-            "source": ev.source,
+            "source": event.source,
         },
     }), 201
 
@@ -344,7 +344,7 @@ def update_event(event_id):
             "note_url": event.link,
             "collection_name": collection_name,
             "subject_name": subject_name,
-            "source": ev.source,
+            "source": event.source,
         },
     }), 200
 

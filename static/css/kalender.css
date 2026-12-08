@@ -234,17 +234,24 @@ footer {
 /* Hover state */
 .fc .fc-button:hover,
 .fc .fc-button-primary:hover {
-  background-color: lightslategray;
-  border-color: lightslategray;
+  background-color: steelblue;
+  border-color: steelblue;
   color: #ffffff;
 }
 
 /* Active / clicked state */
 .fc .fc-button:active,
 .fc .fc-button-primary:not(:disabled).fc-button-active {
-  background-color:steelblue;
-  border-color:steelblue;
-  color: #ffffff;
+  background-color: lightslategray !important;
+  border-color: lightslategray !important;
+  color: #ffffff !important;
+}
+
+.fc .fc-button:focus,
+.fc .fc-button:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 .delete-task-btn,
@@ -252,9 +259,9 @@ footer {
   background: transparent;
   border: none;
   padding: 2px;
-  cursor: pointer; /* Keeps the hand icon on hover */
-  font-size: 1.2rem; /* Optional: adjusts the size of the × */
-  color: #666; /* Optional: adjusts the color of the × */
+  cursor: pointer;
+  font-size: 1.2rem;
+  color: #666;
 }
 
 .delete-task-btn:hover {
@@ -308,6 +315,11 @@ footer {
 .fc .fc-col-header-cell.fc-day-fri { background-color: aliceblue; }
 .fc .fc-col-header-cell.fc-day-sat { background-color: lavender; }
 .fc .fc-col-header-cell.fc-day-sun { background-color: lavenderblush; }
+
+.fc .fc-col-header-cell {
+    font-size: 0.90rem;
+    padding: 2px;
+}
 
 .fc-event-custom-content {
   display: flex;
@@ -416,28 +428,75 @@ footer {
 }
 
 .fc-event.event-source-webdesk {
-  background-color: royalblue;
-  opacity: 30%;
-  border-color: royalblue;
-  color: #ffffff;
+  background-color: papayawhip;
+  /*opacity: 30%;*/
+  border-color: papayawhip;
+  color: goldenrod;
 }
 
 .fc-event.event-source-google_calendar {
-  background-color: mediumseagreen;
-  opacity: 30%;
-  border-color: mediumseagreen;
-  color: #ffffff;
+  background-color: mistyrose;
+  /*opacity: 30%;*/
+  border-color: mistyrose;
+  color: palevioletred;
 }
 
 .fc-event.event-source-mytimetable {
-  background-color: red;
-  opacity: 30%;
-  border-color: red;
-  color: #ffffff;
+  background-color: lavender;
+  /*opacity: 30%;*/
+  border-color: lavender;
+  color: royalblue;
 }
 
-.fc-event.event-source-webdesk .fc-event-note-link,
-.fc-event.event-source-google_calendar .fc-event-note-link,
-.fc-event.event-source-mytimetable .fc-event-note-link{
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) :is(
+  .fc-event-main,
+) {
   color: inherit;
+  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* Legacy Edge/IE */
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) :is(
+  .fc-event-main::-webkit-scrollbar
+) {
+    display: none; /* Chrome, Edge, Opera, Safari */
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) :is(
+  .fc-event-title-label,
+) {
+    font-size: 0.90rem !important;
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) :is(
+  .fc-event-location-label
+) {
+    font-size: 0.80rem !important;
+}
+
+.fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {
+  left: 45% !important;   /* Adjust indentation of the nested event */
+  right: 0% !important;
+}
+
+#calendar.is-editing .fc-event {
+  border: 2px dashed currentColor;
 }
