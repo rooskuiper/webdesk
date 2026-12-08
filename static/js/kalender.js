@@ -289,6 +289,7 @@ document.addEventListener("DOMContentLoaded", () => {
     events: "/api/events",
 
     datesSet(info) {
+      updateHoursToggleButton() // kleine bug-fix voor dubbele toggle button tekst
       const midRangeDate = new Date(info.start.getTime() + 2 * 24 * 60 * 60 * 1000);
       updateCalendarHeader(calendarEl, midRangeDate, info.view.title);
 

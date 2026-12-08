@@ -181,7 +181,7 @@ footer {
 .fc .fc-toolbar-chunk:nth-child(2) {
   /*position: fixed;*/
   display: grid;
-  grid-template-columns: auto 1fr auto; /* Left button | Stacked text | Right button */
+  grid-template-columns: auto 165px auto; /* Left button | Stacked text | Right button */
   grid-template-rows: auto auto;
   /*display: flex;
   flex-wrap: wrap;*/

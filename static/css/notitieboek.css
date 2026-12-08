@@ -424,10 +424,6 @@ body:fullscreen {
   padding-left: 1.5rem;
 }
 
-.lined-editor .ql-editor ul li,
-.lined-editor .ql-editor ol li[data-list="bullet"] {
-}
-
 .format-menu {
   position: fixed;
   left: 16px;

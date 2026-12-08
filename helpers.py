@@ -58,8 +58,8 @@ def sync_subscription(sub):
 
         if isinstance(dtstart, date) and not isinstance(dtstart, datetime):
             ev_date = dtstart
-            ev_start = time(8, 0)
-            ev_end = time(18, 0)
+            ev_start = time(0, 0)
+            ev_end = time(23, 59)
         else:
             dtstart = dtstart.replace(tzinfo=nl_tz) if dtstart.tzinfo is None else dtstart.astimezone(nl_tz)
             if dtend:
