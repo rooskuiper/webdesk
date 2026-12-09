@@ -42,6 +42,7 @@ body {
   justify-content: center;
   gap: 14px;
   padding: 16px;
+  margin-top: 32px;
 }
 
 .notebook-book {
@@ -366,13 +367,42 @@ body:fullscreen {
   justify-content: center;
 }
 
+.home-btn,
+.logout-btn,
+.fullscreen-btn {
+    position: absolute;
+    top: 16px;
+    background-color: transparent;
+    border: none;
+    color: black;
+    cursor: pointer;
+    font-size: 1.4em !important;
+}
+
+.home-btn:hover,
+.logout-btn:hover,
+.fullscreen-btn:hover {
+    color: #475569;
+}
+
+.home-btn {
+    left: 16px;
+}
+
 .buttons-right {
-  display: inline-flex;
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  align-items: center;
-  gap: 8px;
+    display: inline-flex;
+    position: absolute;
+    right: 16px;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+}
+
+.buttons-right > .fullscreen-btn,
+.buttons-right > .logout-form > .logout-btn {
+    flex-shrink: 0;
+    position: relative;
+    margin: 0;
 }
 
 .logout-form {
@@ -455,6 +485,7 @@ body:fullscreen {
 }
 
 .hamburger-btn:hover,
+.add-event-btn:hover,
 .format-dropdown button:hover {
   background: rgba(176, 196, 222, 0.35);
 }
@@ -587,13 +618,22 @@ body:fullscreen {
   flex: 0 0 auto;
 }
 
-#insert-page-left-btn {
+#insert-page-left-btn,
+#insert-page-right-btn {
+  background-color: transparent;
+  border: transparent;
   width: 24px;
+  font-size: 1.2em;
 }
 
 #insert-page-right-btn {
-  width: 24px;
   margin-left: 93%;
+}
+
+#insert-page-left-btn:hover,
+#insert-page-right-btn:hover {
+  background-color: rgba(176, 196, 222, 0.25);
+  border-radius: 4px;
 }
 
 .page-title-input::placeholder,

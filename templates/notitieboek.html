@@ -9,7 +9,7 @@
   </head>
   <body data-spread="{{ spread | default(1) }}">
     <div class="buttons-right">
-      <button id="fullscreen-btn">⛶</button>
+      <button class="fullscreen-btn" id="fullscreen-btn">⛶</button>
       <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
         <button type="submit" class="logout-btn">🚪︎</button>
       </form>
