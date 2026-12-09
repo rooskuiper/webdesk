@@ -9,14 +9,14 @@
   </head>
   <body data-spread="{{ spread | default(1) }}">
     <div class="buttons-right">
-      <button id="fullscreen-btn">🗖</button>
+      <button id="fullscreen-btn">⛶</button>
       <form class="logout-form" method="POST" action="{{ url_for('logout') }}">
-        <button type="submit" class="logout-btn">➜]</button>
+        <button type="submit" class="logout-btn">🚪︎</button>
       </form>
     </div>
     <header class="toolbar">
       <form class="home-form" method="GET" action="{{ url_for('home') }}">
-        <button type="submit" class="home-btn" style="font-size: 1.0em;">⌂</button>
+        <button type="submit" class="home-btn" style="font-size: 1.0em;">🏠︎</button>
       </form>
     </header>
     <main class="notebook-stage">
@@ -31,6 +31,13 @@
         >
           &#9776;
         </button>
+        <button
+          type="button"
+          id="add-event-menu-btn"
+          class="add-event-btn"
+          title="Evenement toevoegen aan kalender">
+          +
+        </button>
         <div id="format-dropdown" class="format-dropdown hidden">
           <button type="button" data-format="bold" title="Vet"><strong>B</strong></button>
           <button type="button" data-format="italic" title="Cursief"><em>I</em></button>
@@ -38,8 +45,21 @@
           <button type="button" data-format="list" data-value="bullet" title="Opsomming">•</button>
           <button type="button" data-format="list" data-value="ordered" title="Genummerde lijst">1.</button>
           <button type="button" data-format="header" data-value="3" title="Kop">H</button>
-          <button type="button" id="add-event-menu-btn" title="Evenement toevoegen aan kalender">+</button>
       </aside>
+
+      <aside class="index-menu" aria-label="Index navigatie">
+        <button
+        type="button"
+        id="index-toggle-btn"
+        class="hamburger-btn"
+        aria-expanded="false"
+        aria-controls="index-dropdown"
+        aria-label="Open indexmenu"
+        >
+        🔖︎
+        </button>
+        <div id="index-dropdown" class="index-dropdown hidden"></div>
+    </aside>
 
       <button type="button" id="prev-spread-btn" class="page-arrow page-arrow--left" aria-label="Vorige pagina's">
         🡄

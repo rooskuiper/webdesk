@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // --- Tasks & Stickynote State (per year & week) ---
-  const MAX_TASKS = 7;
+  const MAX_LINES = 7;
   const listEl = document.getElementById("task-list");
   const addBtn = document.getElementById("add-task-btn");
   const notesInput = document.getElementById("quick-notes-input");
@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateAddButtonState() {
     if (!addBtn) return;
-    addBtn.style.display = tasks.length >= MAX_TASKS ? "none" : "";
+    addBtn.style.display = tasks.length >= MAX_LINES ? "none" : "";
   }
 
   function createTaskRow(task, index) {
@@ -105,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   addBtn?.addEventListener("click", () => {
-    if (tasks.length >= MAX_TASKS) return;
+    if (tasks.length >= MAX_LINES) return;
     tasks.push({ text: "", done: false });
     tasksDirty = true;
     renderTasks();
@@ -114,6 +114,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   notesInput?.addEventListener("input", () => {
+    const lines = notesInput.value.split("\n");
+    if (lines.length >= MAX_LINES) {
+      notesInput.value = lines.slice(0, MAX_LINES).join("\n");
+    }
+    while (notesInput.scrollHeight > notesInput.clientHeight && notesInput.value.length > 0) {
+      notesInput.value = notesInput.value.slice(0, -1);
+    }
     if (!activeYear || !activeWeek) return;
     stickyDirty = true;
     localStorage.setItem(stickyKey(activeYear, activeWeek), notesInput.value);
@@ -182,7 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeYear !== year || activeWeek !== week) return;
 
       if (!tasksDirty) {
-        tasks = Array.isArray(data.tasks) ? data.tasks.slice(0, MAX_TASKS) : [];
+        tasks = Array.isArray(data.tasks) ? data.tasks.slice(0, MAX_LINES) : [];
         renderTasks();
       }
 

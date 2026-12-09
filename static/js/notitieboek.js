@@ -28,7 +28,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const formatToggleBtn = document.getElementById("format-toggle-btn");
   const formatDropdown = document.getElementById("format-dropdown");
   const formatButtons = Array.from(document.querySelectorAll(".format-dropdown button"));
+
   const fullscreenBtn = document.getElementById("fullscreen-btn");
+
+  const indexToggleBtn = document.getElementById("index-toggle-btn");
+  const indexDropdown = document.getElementById("index-dropdown");
 
   const insertPageLeftBtn = document.getElementById("insert-page-left-btn");
   const insertPageRightBtn = document.getElementById("insert-page-right-btn");
@@ -481,6 +485,37 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function renderIndexMenu() {
+    if (!indexDropdown) return;
+
+    const indexCount = getIndexPages().length;
+    const reservedBookPages = getIndexReservedBookPages(indexCount);
+
+    renderIndexPage(
+      indexDropdown,
+      buildIndexRows(),
+      indexCount,
+      reservedBookPages,
+      false
+    );
+
+    indexDropdown.querySelectorAll(".index-link-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setIndexMenuOpen(false);
+      });
+    });
+  }
+
+  function setIndexMenuOpen(isOpen) {
+    if (!indexDropdown || !indexToggleBtn) return;
+    if (isOpen) {
+      renderIndexMenu();
+    }
+    indexDropdown.classList.toggle("hidden", !isOpen);
+    indexToggleBtn.closest(".index-menu")?.classList.toggle("is-open", isOpen);
+    indexToggleBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
   function renderPageHeader(side, pageNumber, entry, headerEl) {
     if (!headerEl) return;
     headerEl.classList.remove("hidden");
@@ -760,6 +795,7 @@ document.addEventListener("DOMContentLoaded", () => {
           window.history.pushState({ spread: currentSpread }, "", targetUrl);
         }
       }
+      renderIndexMenu();
     } finally {
       isRenderingSpread = false;
     }
@@ -1033,14 +1069,30 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!rightCollectionInput?.contains(e.target) && !rightCollectionDropdown?.contains(e.target)) {
       hideCollectionDropdown("right");
     }
+
+    if (
+      indexDropdown &&
+      !indexDropdown.classList.contains("hidden") &&
+      !indexDropdown.contains(e.target) &&
+      e.target !== indexToggleBtn
+    ) {
+      setIndexMenuOpen(false);
+    }
   });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      setIndexMenuOpen(false);
       setMenuOpen(false);
       hideCollectionDropdown("left");
       hideCollectionDropdown("right");
     }
+  });
+
+  indexToggleBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = !indexDropdown.classList.contains("hidden");
+    setIndexMenuOpen(!isOpen);
   });
 
   leftCollectionInput?.addEventListener("focus", () => {
