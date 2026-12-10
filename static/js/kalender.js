@@ -232,6 +232,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // --- Event Detail Popup ---
+  const eventPopupEl = document.getElementById("event-detail-popup");
+  const eventPopupCardEl = eventPopupEl?.querySelector(".event-detail-card");
+  const eventPopupBodyEl = document.getElementById("event-popup-body");
+  const closeEventPopupBtn = document.getElementById("close-event-popup-btn");
+
+  function openEventPopupFromElement(eventEl, fcEvent) {
+    if (!eventPopupEl || !eventPopupCardEl || !eventPopupBodyEl || !eventEl) return;
+
+    const sourceContent =
+      eventEl.querySelector(".fc-event-custom-content") ||
+      eventEl.querySelector(".fc-event-main");
+    if (!sourceContent) return;
+
+    eventPopupCardEl.className = "event-detail-card";
+    const source = (fcEvent?.extendedProps?.source || "").toString().toLowerCase();
+    if (source) {
+      eventPopupCardEl.classList.add(`event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`);
+    }
+
+    eventPopupBodyEl.innerHTML = "";
+    eventPopupBodyEl.appendChild(sourceContent.cloneNode(true));
+    eventPopupEl.classList.remove("hidden");
+  }
+
+  function closeEventPopup() {
+    eventPopupEl?.classList.add("hidden");
+  }
+
+  closeEventPopupBtn?.addEventListener("click", closeEventPopup);
+
+  eventPopupEl?.addEventListener("click", (e) => {
+    if (e.target === eventPopupEl) {
+      closeEventPopup();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && eventPopupEl && !eventPopupEl.classList.contains("hidden")) {
+      closeEventPopup();
+    }
+  });
+
   // --- FullCalendar Setup ---
   const calendar = new FullCalendar.Calendar(calendarEl, {
     locale: "nl",
@@ -363,13 +406,24 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     eventClick(info) {
-      if (!isEditMode) return;
-      info.jsEvent.preventDefault();
-      window.PlannerApp.openEditEventModal?.(info.event);
+      const clickedLink = info.jsEvent.target?.closest?.("a");
+      if (!clickedLink) {
+        info.jsEvent.preventDefault();
+      }
+
+      if (isEditMode) {
+        window.PlannerApp.openEditEventModal?.(info.event);
+        return;
+      }
+
+      openEventPopupFromElement(info.el, info.event);
     },
   });
 
   calendar.render();
+    if (eventPopupEl && calendarEl) {
+      calendarEl.appendChild(eventPopupEl);
+    }
 
   async function triggerCalendarSync(force = false) {
     const refreshBtn = calendarEl.querySelector(".fc-verversAgendaKnop-button");
