@@ -20,10 +20,11 @@ main {
 .weer-foto {
     position: fixed;
     top: 0;
-    left: 0;
+    /*left: 0;*/
+    right: 62%;
     z-index: 0;
     pointer-events: none;
-    width: 40vw;
+    width: 88vh;
     height: auto;
     object-fit: cover;
 }
@@ -100,9 +101,32 @@ main {
     display: inline-flex;
     top: 16px;
     right: 16px;
+    flex: 1 1 auto;
     z-index: 20;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
+}
+
+.buttons-right > #fullscreen-btn,
+.buttons-right > .logout-form > .logout-btn {
+    flex-shrink: 0;
+    position: static;
+    margin: 0;
+}
+
+.logout-btn,
+#fullscreen-btn {
+    position: absolute;
+    background-color: transparent;
+    border: none;
+    color: black;
+    cursor: pointer;
+    font-size: 1.4em !important;
+}
+
+.logout-btn:hover,
+.fullscreen-btn:hover {
+    color: #475569;
 }
 
 .logout-form {

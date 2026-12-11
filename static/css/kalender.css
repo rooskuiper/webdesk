@@ -611,6 +611,10 @@ body:fullscreen {
   opacity: 1;
 }
 
+#event-popup-body .fc-event-title-label {
+    font-weight: bolder;
+}
+
 .fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {
   left: 45% !important;
   right: 0% !important;
