@@ -618,22 +618,33 @@ body:fullscreen {
   flex: 0 0 auto;
 }
 
+.page-action-btns {
+  display: inline-flex;
+}
+
 #insert-page-left-btn,
-#insert-page-right-btn {
+#insert-page-right-btn,
+#delete-page-right-btn,
+#delete-page-left-btn {
   background-color: transparent;
   border: transparent;
   width: 24px;
   font-size: 1.2em;
 }
 
-#insert-page-right-btn {
-  margin-left: 93%;
-}
 
 #insert-page-left-btn:hover,
-#insert-page-right-btn:hover {
+#insert-page-right-btn:hover,
+#delete-page-right-btn:hover,
+#delete-page-left-btn:hover
+{
   background-color: rgba(176, 196, 222, 0.25);
   border-radius: 4px;
+}
+
+#insert-page-left-btn,
+#insert-page-right-btn {
+  margin-left: 90%;
 }
 
 .page-title-input::placeholder,

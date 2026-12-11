@@ -7,32 +7,34 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}" />
     </head>
     <body>
-        <header>
-            Inloggen
-        </header>
-        <main>
-            <form id="login-form" method="POST" action="/login" novalidate>
-                {% if error %}
-                    <p class="error-message">{{ error }}</p>
-                {% endif %}
-                <div>
-                    <label>
-                        Gebruikersnaam
-                        <input type="text" id="username" name="username" value="{{ username or '' }}" required />
-                    </label>
-                </div>
-                <div>
-                    <label>
-                        Wachtwoord
-                        <input type="password" id="password" name="password" required />
-                    </label>
-                </div>
-                <div>
-                    <button type="submit">Inloggen</button>
-                </div>
-                <div>Nieuw hier? <a href url="{{ url_for('register') }}">Registreer</a> eerst even.</div>
-            </form>
-        </main>
+        <div class="login-full-form">
+            <header>
+                Inloggen
+            </header>
+            <main>
+                <form id="login-form" method="POST" action="/login" novalidate>
+                    {% if error %}
+                        <p class="error-message">{{ error }}</p>
+                    {% endif %}
+                    <div>
+                        <label>
+                            Gebruikersnaam
+                            <input type="text" id="username" name="username" value="{{ username or '' }}" required />
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Wachtwoord
+                            <input type="password" id="password" name="password" required />
+                        </label>
+                    </div>
+                    <div>
+                        <button type="submit">Inloggen</button>
+                    </div>
+                    <div>Nieuw hier? <a href url="{{ url_for('register') }}">Registreer</a> eerst even.</div>
+                </form>
+            </main>
+        </div>
         <script src="{{ url_for('static', filename='js/login.js') }}"></script>
     </body>
     <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">

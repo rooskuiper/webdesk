@@ -37,6 +37,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const insertPageLeftBtn = document.getElementById("insert-page-left-btn");
   const insertPageRightBtn = document.getElementById("insert-page-right-btn");
 
+  const deletePageLeftBtn = document.getElementById("delete-page-left-btn");
+  const deletePageRightBtn = document.getElementById("delete-page-right-btn");
+
   const leftQuill = new Quill("#left-page-editor", { modules: { toolbar: false } });
   const rightQuill = new Quill("#right-page-editor", { modules: { toolbar: false } });
 
@@ -738,6 +741,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const editorEl = isLeft ? leftEditorEl : rightEditorEl;
         const headerEl = isLeft ? leftHeaderEl : rightHeaderEl;
         const insertBtn = isLeft ? insertPageLeftBtn : insertPageRightBtn;
+        const deleteBtn = isLeft ? deletePageLeftBtn : deletePageRightBtn;
         const pageNumEl = isLeft ? leftPageNumEl : rightPageNumEl;
         const quill = isLeft ? leftQuill : rightQuill;
 
@@ -746,6 +750,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editorEl?.classList.add("hidden");
           headerEl?.classList.add("hidden");
           if (insertBtn) insertBtn.style.visibility = "hidden";
+          if (deleteBtn) deleteBtn.style.visibility = "hidden";
           if (pageNumEl) pageNumEl.textContent = "";
 
           renderIndexPage(
@@ -767,6 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
           editorEl?.classList.add("hidden");
           headerEl?.classList.add("hidden");
           if (insertBtn) insertBtn.style.visibility = "hidden";
+          if (deleteBtn) deleteBtn.style.visibility = "hidden";
           if (pageNumEl) pageNumEl.textContent = "";
           return null;
         }
@@ -774,6 +780,7 @@ document.addEventListener("DOMContentLoaded", () => {
         indexEl?.classList.add("hidden");
         editorEl?.classList.remove("hidden");
         if (insertBtn) insertBtn.style.visibility = "visible";
+        if (deleteBtn) deleteBtn.style.visibility = "visible";
 
         const notePageNum = bookPage - reservedBookPages;
         if (pageNumEl) pageNumEl.textContent = notePageNum;
@@ -1224,6 +1231,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
   insertPageLeftBtn?.addEventListener("click", () => insertBlankPageAfterSide("left"));
   insertPageRightBtn?.addEventListener("click", () => insertBlankPageAfterSide("right"));
+
+  async function deletePageSide(side) {
+    const page = side === "left" ? renderedLeftPage : renderedRightPage;
+    if (isRenderingSpread || isPaginating || !page) return;
+
+    captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
+    if (hasMeaningfulContent(notebookData.pages[page]) && !window.confirm(`Pagina ${page} verwijderen?`)) return;
+
+    await syncChangesAndRenumber({ refreshAfterDelete: false });
+    renderedLeftPage = renderedRightPage = null;
+
+    const wasPersisted = persistedPages.has(page);
+    delete notebookData.pages[page];
+    [dirtyPages, persistedPages, pendingDeletes].forEach((s) => s.delete(page));
+
+    const higher = getSortedPageNumbers().filter((n) => n > page);
+    higher.forEach((n) => {
+      notebookData.pages[n - 1] = { ...notebookData.pages[n], page_number: n - 1 };
+      delete notebookData.pages[n];
+      [dirtyPages, persistedPages, pendingDeletes].forEach((s) => {
+        if (s.delete(n)) s.add(n - 1);
+      });
+    });
+
+    persistLocalData();
+
+    if (higher.length || wasPersisted) {
+      await fetch("/api/notebook/delete-page", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page }),
+      }).catch(() => {});
+      notebookData = await loadNotebookFromBackend();
+      dirtyPages.clear();
+      pendingDeletes.clear();
+    }
+
+    await syncChangesAndRenumber({ refreshAfterDelete: false });
+    await renderSpread(Math.max(1, Math.ceil((page + getIndexReservedBookPages(getIndexPages().length)) / 2)));
+  }
+
+  deletePageLeftBtn?.addEventListener("click", () => deletePageSide("left"));
+  deletePageRightBtn?.addEventListener("click", () => deletePageSide("right"));
 
   setInterval(() => {
     syncChangesAndRenumber({ refreshAfterDelete: false });

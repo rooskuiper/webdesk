@@ -607,38 +607,28 @@ def save_notebook_page():
 @app.route("/api/notebook/insert-page", methods=["POST"])
 @login_required
 def insert_blank_page():
-    user_id = session["user_id"]
-    data = request.get_json(silent=True) or {}
-    target_page = max(1, int(data.get("page") or 1))
-
-    linked_events = Event.query.filter(
-        Event.user_id == user_id,
-        Event.link.isnot(None),
-    ).all()
-    event_snapshots = [
-        (ev, *resolve_topic_from_link(user_id, ev.link))
-        for ev in linked_events
-    ]
-
-    notes_to_shift = (
-        Note.query.filter_by(user_id=user_id)
-        .filter(Note.page >= target_page)
-        .order_by(Note.page.desc())
-        .all()
-    )
-
-    for note in notes_to_shift:
-        note.page += 1
-
-    db.session.flush()
-    sync_event_links_after_page_shift(user_id, event_snapshots)
-    db.session.commit()
-
+    target_page = max(1, int((request.get_json(silent=True) or {}).get("page") or 1))
+    shifted = shift_pages_and_sync(session["user_id"], target_page, delta=1)
     return jsonify({
         "ok": True,
         "inserted_page": target_page,
-        "shifted_count": len(notes_to_shift),
+        "shifted_count": shifted,
     })
+
+
+@app.post("/api/notebook/delete-page")
+@login_required
+def delete_notebook_page():
+    page = (request.get_json(silent=True) or {}).get("page")
+    if not isinstance(page, int) or page < 1:
+        return jsonify({"error": "Ongeldig paginanummer"}), 400
+
+    shifted = shift_pages_and_sync(session["user_id"], page, delta=-1, delete_target=True)
+    return jsonify({
+        "ok": True,
+        "deleted_page": page,
+        "shifted_count": shifted,
+    }), 200
 
 if __name__ == "__main__":
     app.run(debug=True)

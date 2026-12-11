@@ -5,7 +5,25 @@ body {
     min-height: 100vh;
     align-items: center;
     justify-content: center;
+    font-family: system-ui, -apple-system, sans-serif;
     margin: 0;
+}
+
+header {
+    padding: 8px;
+    text-align: center;
+    font-weight: bolder;
+    font-size: 1.2em;
+}
+
+.login-full-form {
+    padding: 14px;
+    row-gap: 4px;
+    border-width: 2px;
+    border-color: black;
+    border-radius: 14px;
+    background-color: snow;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 form > div {
@@ -13,6 +31,20 @@ form > div {
     text-align: center;
 }
 
+form {
+    padding: 8px;
+    font-size: 1.0em;
+}
+
+button {
+    margin-top: 10px;
+}
+
+.register-note {
+    font-size: 0.6em;
+}
+
 footer {
     bottom: 16px;
+    padding: 16px;
 }

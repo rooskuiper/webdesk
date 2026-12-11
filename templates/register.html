@@ -7,37 +7,39 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}" />
     </head>
     <body>
-        <header>
-            Registreren
-        </header>
-        <main>
-            <form id="register-form" method="POST" action="/register" novalidate>
-            {% if error %}
-                <p class="error-message">{{ error }}</p>
-            {% endif %}
-                <div>
-                    <label>
-                        Gebruikersnaam
-                        <input type="text" id="username" name="username" value="{{ username or '' }}" required />
-                    </label>
-                </div>
-                <div>
-                    <label>
-                        Wachtwoord
-                        <input type="password" id="password" name="password" required />
-                    </label>
-                </div>
-                <div>
-                    <label>
-                        Herhaal wachtwoord
-                        <input type="password" id="confirm-password" name="confirm_password" required />
-                    </label>
-                </div>
-                <div>
-                    <button type="submit">Registreren</button>
-                </div>
-            </form>
-        </main>
+        <div class="register-full-form">
+            <header>
+                Registreren
+            </header>
+            <main>
+                <form id="register-form" method="POST" action="/register" novalidate>
+                {% if error %}
+                    <p class="error-message">{{ error }}</p>
+                {% endif %}
+                    <div>
+                        <label>
+                            Gebruikersnaam
+                            <input type="text" id="username" name="username" value="{{ username or '' }}" required />
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Wachtwoord
+                            <input type="password" id="password" name="password" required />
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Herhaal wachtwoord
+                            <input type="password" id="confirm-password" name="confirm_password" required />
+                        </label>
+                    </div>
+                    <div>
+                        <button type="submit">Registreren</button>
+                    </div>
+                </form>
+            </main>
+        </div>
 
         <script src="{{ url_for('static', filename='js/register.js') }}"></script>
     </body>

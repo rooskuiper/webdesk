@@ -260,3 +260,43 @@ def sync_event_links_after_page_shift(user_id, snapshots):
         )
         if updated_url and updated_url != ev.link:
             ev.link = updated_url
+
+
+def shift_pages_and_sync(user_id, target_page, delta, delete_target=False):
+    linked_events = Event.query.filter(
+        Event.user_id == user_id,
+        Event.link.isnot(None),
+    ).all()
+    snapshots = [
+        (ev, *resolve_topic_from_link(user_id, ev.link))
+        for ev in linked_events
+    ]
+
+    if delete_target:
+        note = Note.query.filter_by(user_id=user_id, page=target_page).first()
+        if note:
+            db.session.delete(note)
+            db.session.flush()
+
+    if delta > 0:
+        notes = (
+            Note.query.filter_by(user_id=user_id)
+            .filter(Note.page >= target_page)
+            .order_by(Note.page.desc())
+            .all()
+        )
+    else:
+        notes = (
+            Note.query.filter_by(user_id=user_id)
+            .filter(Note.page > target_page)
+            .order_by(Note.page.asc())
+            .all()
+        )
+
+    for n in notes:
+        n.page += delta
+
+    db.session.flush()
+    sync_event_links_after_page_shift(user_id, snapshots)
+    db.session.commit()
+    return len(notes)
