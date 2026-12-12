@@ -16,7 +16,7 @@ footer {
   gap: 54px;
   align-items: center;
   max-width: 1400px;
-  margin: 1.95% auto;
+  margin: 4dvh auto 0;
 }
 
 .planner-layout #calendar {
@@ -29,7 +29,7 @@ footer {
   flex: 0 0 278px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
 }
 
 @media (max-width: 900px) {
@@ -56,11 +56,21 @@ footer {
 }
 
 .sticky-tasks {
-  background-color: #FFE87C;
+  background-color: #FFE096;
 }
 
 .sticky-notes {
   background-color: powderblue;
+}
+
+.circle {
+  position: absolute;
+  height: 26px;
+  width: 26px;
+  background-color: #749DD4;
+  border-radius: 50%;
+  margin-left: 6.6vw;
+  margin-top: -2.9vw;
 }
 
 .sticky-note h2 {
@@ -155,29 +165,29 @@ footer {
 :-webkit-full-screen {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin: 0;
   padding: 0;
   background-color: blanchedalmond;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 body:fullscreen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   background-color: blanchedalmond;
   background-size: auto;
 }
 
+main:fullscreen {
+  position: relative;
+  justify-content: center;
+  align-items: center;
+}
+
 :fullscreen .planner-layout {
   width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  box-sizing: border-box;
 }
 
 .home-btn,
@@ -195,6 +205,14 @@ body:fullscreen {
 .logout-btn:hover,
 .fullscreen-btn:hover {
     color: #475569;
+}
+
+.toolbar {
+    display: inline-flex;
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    align-items: center;
 }
 
 .buttons-right {
@@ -216,12 +234,6 @@ body:fullscreen {
 
 .logout-form {
   margin: 0;
-}
-
-.toolbar {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 14px;
 }
 
 .fc .fc-toolbar-chunk {
@@ -322,14 +334,13 @@ body:fullscreen {
 
 #calendar {
   position: relative;
-  width: 65%;
   min-height: 600px;
   border: 12px solid burlywood;
   border-radius: 16px;
   padding: 8px;
   background-color: floralwhite; /* of snow */
   overflow: hidden;
-  height: 75vh;
+  height: 68vb;
   overflow-y: auto;
 }
 .fc .fc-timegrid-col.fc-day-today,
@@ -350,20 +361,10 @@ body:fullscreen {
   font-size: 0.72rem;
 }
 
-/* Scrollable height when toggled into 24-hour mode */
 #calendar.hours-24 {
   height: 75vh;
   overflow-y: auto;
 }
-
-/* Different subtle background colors for each day of the week */
-/*.fc .fc-col-header-cell.fc-day-mon { background-color: mistyrose; }
-.fc .fc-col-header-cell.fc-day-tue { background-color: papayawhip; }
-.fc .fc-col-header-cell.fc-day-wed { background-color: lemonchiffon; }
-.fc .fc-col-header-cell.fc-day-thu { background-color: honeydew; }
-.fc .fc-col-header-cell.fc-day-fri { background-color: aliceblue; }
-.fc .fc-col-header-cell.fc-day-sat { background-color: lavender; }
-.fc .fc-col-header-cell.fc-day-sun { background-color: lavenderblush; }*/
 
 .fc .fc-col-header-cell {
     background-color: papayawhip;

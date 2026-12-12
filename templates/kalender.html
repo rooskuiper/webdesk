@@ -35,19 +35,20 @@
             <script src="{{ url_for('static', filename='js/ics-modal.js') }}"></script>
 
             <aside class="sticky-column" aria-label="Sticky notes">
-            <section class="sticky-note sticky-tasks">
-                <h2>To-do:</h2>
-                <ul id="task-list" class="task-list"></ul>
-                <form id="task-form" class="task-add hidden">
-                    <input id="task-input" name="text" type="text" placeholder="Nieuwe taak..." required />
-                </form>
-                <button id="add-task-btn" type="button" class="add-task-plus" aria-label="Taak toevoegen">+</button>
-            </section>
-
-            <section class="sticky-note sticky-notes">
-                <h2>Notities:</h2>
-                <textarea id="quick-notes-input" placeholder="Schrijf hier een korte notitie..."></textarea>
-            </section>
+                <section class="sticky-note sticky-tasks">
+                    <div class="circle"></div>
+                    <h2>To-do:</h2>
+                    <ul id="task-list" class="task-list"></ul>
+                    <form id="task-form" class="task-add hidden">
+                        <input id="task-input" name="text" type="text" placeholder="Nieuwe taak..." required />
+                    </form>
+                    <button id="add-task-btn" type="button" class="add-task-plus" aria-label="Taak toevoegen">+</button>
+                </section>
+                <section class="sticky-note sticky-notes">
+                    <div class="circle"></div>
+                    <h2>Notities:</h2>
+                    <textarea id="quick-notes-input" placeholder="Schrijf hier een korte notitie..."></textarea>
+                </section>
             </aside>
             <!-- 1. Event Modal -->
                 <div id="event-modal" class="modal hidden">
