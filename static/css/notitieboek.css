@@ -423,7 +423,9 @@ body:fullscreen {
 }
 
 .lined-editor .ql-editor {
-  min-height: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
   padding: var(--line-height) 0 6px 0 6px;
   line-height: var(--line-height);
   font-size: 0.85rem;
@@ -443,7 +445,7 @@ body:fullscreen {
 .lined-editor .ql-editor ul,
 .lined-editor .ql-editor ol,
 .lined-editor .ql-editor li,
-.lined-editor .ql-editor h2 {
+.lined-editor .ql-editor h3 {
   margin: 0;
   padding: 0;
   line-height: var(--line-height);

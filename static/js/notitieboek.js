@@ -923,66 +923,6 @@ document.addEventListener("DOMContentLoaded", () => {
     persistLocalData();
   }
 
-  function isOverflowing(quill) {
-    const el = quill.root;
-    return el.scrollHeight > el.clientHeight + 1;
-  }
-
-  async function moveOverflowToNextPage(side, pageNumber) {
-    if (!pageNumber || isPaginating || isRenderingSpread) return;
-
-    const quill = side === "left" ? leftQuill : rightQuill;
-    if (!isOverflowing(quill)) return;
-
-    isPaginating = true;
-    try {
-      const length = quill.getLength();
-      if (length <= 1) return;
-
-      const [lastLine] = quill.getLine(Math.max(0, length - 2));
-      if (!lastLine) return;
-
-      const lineStart = quill.getIndex(lastLine);
-      const lineLength = lastLine.length();
-      if (lineStart <= 0 || lineLength <= 0) return;
-
-      const deltaSlice = quill.getContents(lineStart, lineLength);
-      const tempDiv = document.createElement("div");
-      const tempQuill = new Quill(tempDiv, { modules: { toolbar: false } });
-      tempQuill.setContents(deltaSlice);
-      const movedHtml = normalizeHtmlContent(tempQuill.getSemanticHTML().trim());
-
-      if (!movedHtml) return;
-
-      quill.deleteText(lineStart, lineLength, "silent");
-      const updatedCurrentHtml = normalizeHtmlContent(quill.getSemanticHTML());
-      updatePageStateFromHtml(pageNumber, updatedCurrentHtml, { markForDeleteIfCleared: true });
-
-      const nextPageNumber = pageNumber + 1;
-      const existingNextHtml = normalizeHtmlContent(notebookData.pages[nextPageNumber]?.content || "");
-      const combinedNextHtml = existingNextHtml ? `${movedHtml}${existingNextHtml}` : movedHtml;
-      updatePageStateFromHtml(nextPageNumber, combinedNextHtml, { markForDeleteIfCleared: false });
-
-      persistLocalData();
-      await syncChangesAndRenumber({ refreshAfterDelete: false });
-
-      if (side === "left" && renderedRightPage === nextPageNumber) {
-        isRenderingSpread = true;
-        try {
-          setQuillHtml(rightQuill, notebookData.pages[nextPageNumber]?.content || "");
-        } finally {
-          isRenderingSpread = false;
-        }
-
-        if (isOverflowing(rightQuill)) {
-          await moveOverflowToNextPage("right", nextPageNumber);
-        }
-      }
-    } finally {
-      isPaginating = false;
-    }
-  }
-
   function updateActiveFormatButtons() {
     const range = activeQuill.getSelection();
     const current = range ? activeQuill.getFormat(range) : {};
@@ -1031,21 +971,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  const MAX_PAGE_LINES = 20;
+
+  function limitPage(quill) {
+    while (quill.getLines().length > MAX_PAGE_LINES && quill.getLength() > 1) {
+      quill.deleteText(quill.getLength() - 2, 1, "user");
+    }
+    while (quill.root.scrollHeight > quill.root.clientHeight + 1 && quill.getLength() > 1) {
+      quill.deleteText(quill.getLength() - 2, 1, "user");
+    }
+  }
+
   leftQuill.on("selection-change", updateActiveFormatButtons);
   rightQuill.on("selection-change", updateActiveFormatButtons);
 
   leftQuill.on("text-change", async (_delta, _old, source) => {
     if (isRenderingSpread || isPaginating || source !== "user" || !renderedLeftPage) return;
+    limitPage(leftQuill);
     updateActiveFormatButtons();
     markPageDirty("left");
-    await moveOverflowToNextPage("left", renderedLeftPage);
   });
 
   rightQuill.on("text-change", async (_delta, _old, source) => {
     if (isRenderingSpread || isPaginating || source !== "user" || !renderedRightPage) return;
+    limitPage(rightQuill);
     updateActiveFormatButtons();
     markPageDirty("right");
-    await moveOverflowToNextPage("right", renderedRightPage);
   });
 
   function setMenuOpen(isOpen) {
