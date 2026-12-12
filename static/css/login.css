@@ -19,8 +19,7 @@ header {
 .login-full-form {
     padding: 14px;
     row-gap: 4px;
-    border-width: 2px;
-    border-color: black;
+    border: 4px outset rgba(90, 82, 71, 0.28);
     border-radius: 14px;
     background-color: snow;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
@@ -41,7 +40,8 @@ button {
 }
 
 .register-note {
-    font-size: 0.6em;
+    font-size: 0.8em;
+    margin-top: 8px;
 }
 
 footer {

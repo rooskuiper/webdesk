@@ -454,6 +454,18 @@ body:fullscreen {
   padding-left: 1.5rem;
 }
 
+.lined-editor .ql-editor ol {
+  list-style-type: none;
+}
+
+.lined-editor .ql-editor ol li[data-list="bullet"] {
+  list-style-type: disc;
+}
+
+.lined-editor .ql-editor ol li[data-list="ordered"] {
+  list-style-type: decimal;
+}
+
 .format-menu {
   position: fixed;
   left: 16px;
