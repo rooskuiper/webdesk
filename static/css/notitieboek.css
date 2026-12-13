@@ -8,7 +8,7 @@ body {
   width: 100%;
   margin: 0;
   overflow: hidden;
-  background: url("../images/wood.jpg") center / cover no-repeat  burlywood;
+  background: url("../images/wood.jpg") center / cover no-repeat burlywood;
   font-family: system-ui, -apple-system, sans-serif;
 }
 
@@ -47,8 +47,9 @@ body {
 
 .notebook-book {
   position: relative;
-  width: min(820px, 72vw, calc((100dvh - 110px) * 16 / 11));
-  aspect-ratio: 16 / 11;
+  width: 820px;
+  height: 564px;
+  flex-shrink: 0;
   bottom: 16px;
 }
 
@@ -370,39 +371,40 @@ body:fullscreen {
 .home-btn,
 .logout-btn,
 .fullscreen-btn {
-    position: absolute;
-    top: 16px;
-    background-color: transparent;
-    border: none;
-    color: black;
-    cursor: pointer;
-    font-size: 1.4em !important;
+  position: absolute;
+  top: 16px;
+  background-color: transparent;
+  border: none;
+  color: black;
+  cursor: pointer;
+  font-size: 1.4em !important;
 }
 
 .home-btn:hover,
 .logout-btn:hover,
 .fullscreen-btn:hover {
-    color: #475569;
+  color: #475569;
 }
 
 .home-btn {
-    left: 16px;
+  position: fixed;
+  left: 16px;
 }
 
 .buttons-right {
-    display: inline-flex;
-    position: absolute;
-    right: 16px;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 4px;
+  display: inline-flex;
+  position: fixed;
+  right: 16px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
 }
 
 .buttons-right > .fullscreen-btn,
 .buttons-right > .logout-form > .logout-btn {
-    flex-shrink: 0;
-    position: relative;
-    margin: 0;
+  flex-shrink: 0;
+  position: relative;
+  margin: 0;
 }
 
 .logout-form {
@@ -647,12 +649,10 @@ body:fullscreen {
   font-size: 1.2em;
 }
 
-
 #insert-page-left-btn:hover,
 #insert-page-right-btn:hover,
 #delete-page-right-btn:hover,
-#delete-page-left-btn:hover
-{
+#delete-page-left-btn:hover {
   background-color: rgba(176, 196, 222, 0.25);
   border-radius: 4px;
 }
@@ -716,4 +716,48 @@ body:fullscreen {
 .toast-bubble.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (max-width: 1050px), (max-height: 660px) {
+  html {
+    height: auto;
+    min-height: 100dvh;
+    min-width: fit-content;
+    overflow: auto;
+    }
+
+  body {
+    overflow: visible;
+    }
+
+  .notebook-stage {
+    display: block;
+    min-height: max-content;
+    width: max-content;
+    margin-top: 0;
+    padding: 96px 24px 32px 24px;
+  }
+
+  .page-arrow--left,
+  .notebook-book,
+  .page-arrow--right {
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  .page-arrow--left {
+    margin-top: 244px;
+    margin-right: 48px;
+    margin-bottom: 0;
+  }
+
+  .notebook-book {
+    bottom: 0;
+  }
+
+  .page-arrow--right {
+    margin-top: 244px;
+    margin-left: 48px;
+    margin-bottom: 0;
+  }
 }

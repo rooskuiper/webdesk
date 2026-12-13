@@ -1,28 +1,107 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
+  min-height: 100dvh;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
   background-color: blanchedalmond;
   font-family: system-ui, -apple-system, sans-serif;
-  margin: 0;
-  padding: 16px;
+}
+
+main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  /*transform: translateX(-10px)*/
 }
 
 footer {
-    margin: 0;
-    display: flex;
-    justify-content: center;
+  margin: 0;
+  display: flex;
+  justify-content: center;
 }
 
+/* Buttons */
+.toolbar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+}
+
+.buttons-right {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.home-btn,
+.logout-btn,
+.fullscreen-btn {
+  position: static;
+  margin: 0;
+  padding: 6px;
+  background-color: transparent;
+  border: none;
+  color: black;
+  cursor: pointer;
+  font-size: 1.4em;
+  line-height: 1;
+}
+
+.home-btn:hover,
+.logout-btn:hover,
+.fullscreen-btn:hover {
+  color: #475569;
+}
+
+.logout-form {
+  margin: 0;
+}
+
+/* kalender & sticky notes */
 .planner-layout {
   display: flex;
-  gap: 54px;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
+  gap: 54px;
+  width: 100%;
   max-width: 1400px;
-  margin: 4dvh auto 0;
+  margin: 0 auto;
+  z-index: 50;
 }
 
 .planner-layout #calendar {
-  flex: 1 1 auto;
-  min-width: 75%;
-  max-width: 75%;
+  position: relative;
+  flex: 1 1 320px;
+  min-width: 780px;
+  max-width: min(75%, calc(100% - 332px));
+  height: clamp(620px, 64dvh, 720px);
+  border: 12px solid burlywood;
+  border-radius: 16px;
+  padding: 8px;
+  background-color: floralwhite;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .sticky-column {
@@ -32,27 +111,49 @@ footer {
   gap: 32px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1160px) {
+  main {
+    align-items: flex-start;
+    padding-top: 36px;
+  }
+
   .planner-layout {
-    flex-direction: column;
+    gap: 28px;
+  }
+
+  .planner-layout #calendar {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 780px;
+    max-width: 100%;
   }
 
   .sticky-column {
     flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
     width: 100%;
+    max-width: 100%;
+  }
+  .sticky-column .sticky-note {
+    flex: 0 1 278px;
+    max-width: 278px;
   }
 }
 
+/* Sticky notes */
 .sticky-note {
   position: relative;
   min-height: 286px;
+  max-width: 286px;
   padding: 32px 20px 20px 24px;
   border-radius: 6px;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
   background-repeat: no-repeat;
   background-position: center;
   background-size: 100% 100%;
-  box-sizing: border-box;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
 }
 
 .sticky-tasks {
@@ -65,12 +166,13 @@ footer {
 
 .circle {
   position: absolute;
-  height: 26px;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 26px;
-  background-color: #749DD4;
+  height: 26px;
   border-radius: 50%;
-  margin-left: 6.6vw;
-  margin-top: -2.9vw;
+  background-color: #749DD4;
 }
 
 .sticky-note h2 {
@@ -78,7 +180,7 @@ footer {
   font-size: 0.95rem;
 }
 
-/* Ruled lines aligned to 28px row height */
+/* Gelinieerde to-do & stickynote (28px regelhoogte) */
 .task-list,
 #quick-notes-input {
   --line-height: 28px;
@@ -113,6 +215,8 @@ footer {
 }
 
 #task-list input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -140,12 +244,15 @@ footer {
 }
 
 #quick-notes-input {
+  display: block;
   width: 100%;
-  min-height: calc(7 * 28px);
   height: calc(7 * 28px);
+  min-height: calc(7 * 28px);
+  padding: 0;
   border: none;
   resize: none;
-  padding: 0;
+  overflow: hidden;
+  outline: none;
   background: transparent;
   background-image: repeating-linear-gradient(
     to bottom,
@@ -155,99 +262,55 @@ footer {
     rgba(15, 23, 42, 0.16) var(--line-height)
   );
   background-position: 0 calc(var(--line-height) - 3px);
-  outline: none;
   font-family: inherit;
-  box-sizing: border-box;
-  overflow: hidden;
 }
 
+.delete-task-btn,
+#add-task-btn {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: #666;
+}
+
+.delete-task-btn:hover {
+  color: red;
+}
+
+#add-task-btn:hover {
+  color: black;
+}
+
+/* Fullscreen modus */
 :fullscreen,
 :-webkit-full-screen {
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  max-height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 16px;
   background-color: blanchedalmond;
+  overflow: hidden;
 }
 
-body:fullscreen {
-  background-color: blanchedalmond;
-  background-size: auto;
+:fullscreen .planner-layout,
+:-webkit-full-screen .planner-layout {
+  transform: translateY(-16px);
 }
 
-main:fullscreen {
-  position: relative;
-  justify-content: center;
-  align-items: center;
-}
-
-:fullscreen .planner-layout {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.home-btn,
-.logout-btn,
-.fullscreen-btn {
-    position: absolute;
-    background-color: transparent;
-    border: none;
-    color: black;
-    cursor: pointer;
-    font-size: 1.4em !important;
-}
-
-.home-btn:hover,
-.logout-btn:hover,
-.fullscreen-btn:hover {
-    color: #475569;
-}
-
-.toolbar {
-    display: inline-flex;
-    position: fixed;
-    top: 16px;
-    left: 16px;
-    align-items: center;
-}
-
-.buttons-right {
-    display: inline-flex;
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 4px;
-}
-
-.buttons-right > .fullscreen-btn,
-.buttons-right > .logout-form > .logout-btn {
-    flex-shrink: 0;
-    position: static;
-    margin: 0;
-}
-
-.logout-form {
-  margin: 0;
-}
-
+/* FullCalendar-toolbar */
 .fc .fc-toolbar-chunk {
-    padding-top: 6px;
-    margin-bottom: -4px;
+  padding-top: 6px;
+  margin-bottom: -4px;
 }
 
 .fc .fc-toolbar-chunk:nth-child(2) {
-  /*position: fixed;*/
   display: grid;
-  grid-template-columns: auto 165px auto; /* Left button | Stacked text | Right button */
+  grid-template-columns: auto 165px auto;
   grid-template-rows: auto auto;
-  /*display: flex;
-  flex-wrap: wrap;*/
   justify-content: center;
   align-items: center;
   column-gap: 24px;
@@ -265,6 +328,8 @@ main:fullscreen {
 }
 
 .fc .fc-toolbar-title {
+  grid-column: 2;
+  grid-row: 1;
   margin: 0;
   white-space: nowrap;
   font-size: 1.25rem;
@@ -273,9 +338,8 @@ main:fullscreen {
 }
 
 .fc-week-subtitle {
-  order: 4;
-  flex: 1 0 100%;
-  /*flex-basis: 100%;*/
+  grid-column: 2;
+  grid-row: 2;
   text-align: center;
   font-size: 0.85rem;
   font-weight: 500;
@@ -283,7 +347,6 @@ main:fullscreen {
   line-height: 1.2;
 }
 
-/* Base style for FullCalendar buttons */
 .fc .fc-button,
 .fc .fc-button-primary {
   background-color: lightsteelblue;
@@ -291,7 +354,6 @@ main:fullscreen {
   color: #ffffff;
 }
 
-/* Hover state */
 .fc .fc-button:hover,
 .fc .fc-button-primary:hover {
   background-color: steelblue;
@@ -299,7 +361,6 @@ main:fullscreen {
   color: #ffffff;
 }
 
-/* Active / clicked state */
 .fc .fc-button:active,
 .fc .fc-button-primary:not(:disabled).fc-button-active {
   background-color: lightslategray !important;
@@ -314,35 +375,7 @@ main:fullscreen {
   outline: none !important;
 }
 
-.delete-task-btn,
-#add-task-btn {
-  background: transparent;
-  border: none;
-  padding: 2px;
-  cursor: pointer;
-  font-size: 1.2rem;
-  color: #666;
-}
-
-.delete-task-btn:hover {
-  color: red;
-}
-
-#add-task-btn:hover {
-  color: black;
-}
-
-#calendar {
-  position: relative;
-  min-height: 600px;
-  border: 12px solid burlywood;
-  border-radius: 16px;
-  padding: 8px;
-  background-color: floralwhite; /* of snow */
-  overflow: hidden;
-  height: 68vb;
-  overflow-y: auto;
-}
+/* FullCalendar raster & events */
 .fc .fc-timegrid-col.fc-day-today,
 .fc .fc-daygrid-day.fc-day-today {
   background-color: transparent !important;
@@ -353,24 +386,19 @@ main:fullscreen {
 #calendar .fc-timegrid-slot-lane,
 #calendar .fc-timegrid-slot-label,
 #calendar .fc-timegrid-slot-label-cushion {
-  height: 20px !important;
-  min-height: 20px !important;
-  line-height: 20px !important;
+  height: 21px !important;
+  min-height: 21px !important;
+  line-height: 21px !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   font-size: 0.72rem;
 }
 
-#calendar.hours-24 {
-  height: 75vh;
-  overflow-y: auto;
-}
-
 .fc .fc-col-header-cell {
-    background-color: papayawhip;
-    font-size: 0.90rem;
-    word-spacing: 4px;
-    padding: 2px;
+  background-color: papayawhip;
+  font-size: 0.9rem;
+  word-spacing: 4px;
+  padding: 2px;
 }
 
 .fc-event-custom-content {
@@ -387,13 +415,81 @@ main:fullscreen {
 
 .fc-event-note-link {
   display: inline-block;
+  width: fit-content;
   color: inherit;
   text-decoration: underline;
   font-size: 0.8em;
   cursor: pointer;
-  width: fit-content;
 }
 
+.fc-event.event-source-webdesk,
+.event-detail-card.event-source-webdesk {
+  background-color: #C2E5D3;
+  border-color: #C2E5D3;
+  color: #5A9181;
+}
+
+.fc-event.event-source-google_calendar,
+.event-detail-card.event-source-google_calendar {
+  background-color: mistyrose;
+  border-color: mistyrose;
+  color: palevioletred;
+}
+
+.fc-event.event-source-mytimetable,
+.event-detail-card.event-source-mytimetable {
+  background-color: #C9DFEC;
+  border-color: #C9DFEC;
+  color: steelblue;
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) .fc-event-main {
+  color: inherit;
+  overflow-x: auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) .fc-event-main::-webkit-scrollbar {
+  display: none;
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) .fc-event-title-label {
+  font-size: 0.85rem !important;
+  font-weight: 600;
+}
+
+.fc-event:is(
+  .event-source-webdesk,
+  .event-source-google_calendar,
+  .event-source-mytimetable
+) .fc-event-location-label {
+  font-size: 0.75rem !important;
+}
+
+.fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {
+  left: 45% !important;
+  right: 0% !important;
+}
+
+#calendar.is-editing .fc-event {
+  border: 2px dashed currentColor;
+}
+
+/* Modals, popup & toast */
 .hidden {
   display: none !important;
 }
@@ -418,11 +514,11 @@ main:fullscreen {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 1.25rem;
-  background: #fff;
-  border-radius: 8px;
   min-width: 320px;
   max-width: 420px;
+  padding: 1.25rem;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .form-row-inline {
@@ -439,16 +535,70 @@ main:fullscreen {
   flex: 0 0 auto;
 }
 
+.event-popup-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.event-detail-card {
+  position: relative;
+  width: fit-content;
+  min-width: min(320px, 85vw);
+  max-width: min(640px, 90vw);
+  max-height: 85vh;
+  padding: 20px 44px 20px 20px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-color: #ffffff;
+  color: #1f242d;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
+  overflow: visible;
+}
+
+.event-popup-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.event-popup-close:hover {
+  opacity: 1;
+}
+
+#event-popup-body .fc-event-title-label {
+  font-weight: bolder;
+}
+
 .toast-bubble {
   position: fixed;
   right: 20px;
   bottom: 20px;
   z-index: 1200;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(90, 82, 71, 0.28);
   background: rgba(255, 250, 240, 0.98);
   color: #1f242d;
-  border: 1px solid rgba(90, 82, 71, 0.28);
-  border-radius: 12px;
-  padding: 10px 14px;
   font-size: 0.88rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   opacity: 0;
@@ -473,135 +623,4 @@ main:fullscreen {
 .toast-bubble.is-visible {
   opacity: 1;
   transform: translateY(0);
-}
-
-.fc-event.event-source-webdesk,
-.event-detail-card.event-source-webdesk {
-  background-color: #C2E5D3; /*papayawhip*/
-  border-color: #C2E5D3; /*papayawhip*/
-  color: #5A9181; /*goldenrod*/
-}
-
-.fc-event.event-source-google_calendar,
-.event-detail-card.event-source-google_calendar {
-  background-color: mistyrose;
-  border-color: mistyrose;
-  color: palevioletred;
-}
-
-.fc-event.event-source-mytimetable,
-.event-detail-card.event-source-mytimetable {
-  background-color: #C9DFEC;
-  border-color: #C9DFEC;
-  color: steelblue;
-}
-
-.fc-event:is(
-  .event-source-webdesk,
-  .event-source-google_calendar,
-  .event-source-mytimetable
-) :is(
-  .fc-event-main,
-) {
-  color: inherit;
-  overflow-x: auto;
-  overflow-y: auto;
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* Legacy Edge/IE */
-}
-
-.fc-event:is(
-  .event-source-webdesk,
-  .event-source-google_calendar,
-  .event-source-mytimetable
-) :is(
-  .fc-event-main::-webkit-scrollbar
-) {
-    display: none; /* Chrome, Edge, Opera, Safari */
-}
-
-.fc-event:is(
-  .event-source-webdesk,
-  .event-source-google_calendar,
-  .event-source-mytimetable
-) :is(
-  .fc-event-title-label,
-) {
-    font-size: 0.85rem !important;
-    font-weight: 600;
-}
-
-.fc-event:is(
-  .event-source-webdesk,
-  .event-source-google_calendar,
-  .event-source-mytimetable
-) :is(
-  .fc-event-location-label
-) {
-    font-size: 0.75rem !important;
-}
-
-.event-detail-card {
-  position: relative;
-  width: fit-content;
-  min-width: min(320px, 85vw);
-  max-width: min(640px, 90vw);
-  max-height: 85vh;
-  padding: 20px 44px 20px 20px;
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-color: #ffffff;
-  color: #1f242d;
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
-  box-sizing: border-box;
-  overflow: visible;
-}
-
-.event-popup-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  /*background: rgba(0, 0, 0, 0.45);*/
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  box-sizing: border-box;
-}
-
-.event-popup-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font-size: 1.4rem;
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0.8;
-}
-
-.event-popup-close:hover {
-  opacity: 1;
-}
-
-#event-popup-body .fc-event-title-label {
-    font-weight: bolder;
-}
-
-.fc-timegrid-event-harness-inset:not([style*="z-index: 1"]) {
-  left: 45% !important;
-  right: 0% !important;
-}
-
-#calendar.is-editing .fc-event {
-  border: 2px dashed currentColor;
 }
