@@ -4,7 +4,6 @@ from flask import Flask
 from models import *
 
 # Check for environment variable
-print(repr(os.getenv("WEBDESK_URL")))
 if not os.getenv("WEBDESK_URL"):
     raise RuntimeError("WEBDESK_URL is not set")
 

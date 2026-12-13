@@ -506,6 +506,10 @@ body:fullscreen {
   background: rgba(176, 196, 222, 0.35);
 }
 
+.index-menu button:hover {
+    border-radius: 8px;
+}
+
 .format-dropdown {
   display: flex;
   flex-direction: column;

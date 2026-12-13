@@ -17,13 +17,6 @@ main {
   justify-content: center;
 }
 
-@media {
-    html,
-    body {
-        overflow: auto;
-    }
-}
-
 .weer-foto {
     position: fixed;
     top: 0;
