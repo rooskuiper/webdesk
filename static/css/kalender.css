@@ -1,5 +1,5 @@
 body {
-  background-color: blanchedalmond; /* of blanchedalmond */
+  background-color: blanchedalmond;
   font-family: system-ui, -apple-system, sans-serif;
   margin: 0;
   padding: 16px;
@@ -474,25 +474,6 @@ main:fullscreen {
   opacity: 1;
   transform: translateY(0);
 }
-
-/*.fc-event.event-source-webdesk {
-  background-color: goldenrod;
-  border-color: goldenrod;
-}
-
-.fc-event.event-source-google_calendar {
-  background-color: palevioletred;
-  border-color: palevioletred;
-}
-
-.fc-event.event-source-mytimetable {
-  background-color: cadetblue;
-  border-color: cadetblue;
-}
-
-.fc-event {
-    color: ghostwhite;
-}*/
 
 .fc-event.event-source-webdesk,
 .event-detail-card.event-source-webdesk {

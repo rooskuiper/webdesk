@@ -640,6 +640,7 @@ body:fullscreen {
 #insert-page-right-btn,
 #delete-page-right-btn,
 #delete-page-left-btn {
+  visibility: hidden;
   background-color: transparent;
   border: transparent;
   width: 24px;

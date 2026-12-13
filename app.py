@@ -45,7 +45,14 @@ _cache = {
 
 @app.after_request
 def after_request(response):
-    """Ensure responses aren't cached"""
+    # cache statische bestanden (zodat afbeeldingen sneller laden)
+    if request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=86400"
+        response.headers.pop("Pragma", None)
+        response.headers.pop("Expires", None)
+        return response
+
+    # cache dynamische bestanden niet
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     response.headers["Expires"] = 0
     response.headers["Pragma"] = "no-cache"

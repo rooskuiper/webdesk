@@ -1294,5 +1294,7 @@ document.addEventListener("DOMContentLoaded", () => {
   (async function initNotebook() {
     notebookData = await loadNotebookFromBackend();
     await renderSpread(currentSpread, false);
+    if (insertBtn) insertBtn.style.visibility = "visible";
+    if (deleteBtn) deleteBtn.style.visibility = "visible";
   })();
 });

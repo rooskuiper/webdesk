@@ -27,12 +27,14 @@ main {
     width: 88vh;
     height: auto;
     object-fit: cover;
+    aspect-ratio: 3/2;
 }
 
 .scene {
   position: relative;
   height: 100%;
-  width: auto
+  width: auto;
+  aspect-ratio: 33/14;
 }
 
 .scene-bg {
@@ -47,6 +49,7 @@ main {
   display: block;
   transform-origin: center center;
   transition: transform 0.25s ease, filter 0.25s ease;
+  aspect-ratio: 3/2;
 }
 
 .hotspot img {
