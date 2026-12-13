@@ -614,7 +614,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Bestaande collectie buiten huidige collectie / bladzijde
+    // Bestaande collectie buiten huidige collectie/bladzijde
     if (typedCol) {
       const existingCol = findCollectionOccurrence(typedCol, pageNum);
       const alreadyInCol = isPageInsideCollection(pageNum, typedCol);
@@ -640,12 +640,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const cleanHtml = normalizeHtmlContent(quill.getSemanticHTML());
 
-    if (!cleanHtml && !typedCol && !typedSub) {
+    if (!cleanHtml && !typedSub) {
       delete notebookData.pages[pageNum];
       dirtyPages.delete(pageNum);
-      if (persistedPages.has(pageNum)) {
-        pendingDeletes.add(pageNum);
-      }
+      pendingDeletes.add(pageNum);
     } else {
       const entry = ensurePageEntry(pageNum);
       entry.page_number = pageNum;
@@ -1283,7 +1281,7 @@ document.addEventListener("DOMContentLoaded", () => {
         window.PlannerApp.setPendingNoteFromEvent?.({
           collection_name: col,
           subject_name: sub,
-          note_url: `/notitieboek/spread/${spread}`,
+          note_url: `/notitieboek/spread/${spread}?page=${activePageNum}`,
         });
       }
     }
@@ -1294,7 +1292,5 @@ document.addEventListener("DOMContentLoaded", () => {
   (async function initNotebook() {
     notebookData = await loadNotebookFromBackend();
     await renderSpread(currentSpread, false);
-    if (insertBtn) insertBtn.style.visibility = "visible";
-    if (deleteBtn) deleteBtn.style.visibility = "visible";
   })();
 });

@@ -559,7 +559,11 @@ def save_notebook_page():
                 Event.link.isnot(None),
             ).all()
             event_snapshots = [
-                (ev, *resolve_topic_from_link(user_id, ev.link))
+                (
+                    ev,
+                    *resolve_topic_from_link(user_id, ev.link),
+                    shifted_page_number(get_link_page(ev.link), page, -1, delete_target=True),
+                )
                 for ev in linked_events
             ]
 

@@ -121,6 +121,32 @@ def _note_page_to_spread(note_page, reserved_pages):
     return math.ceil(display_page / 2)
 
 
+def get_link_page(link):
+    if not link or "page=" not in link:
+        return None
+    m = re.search(r"[?&]page=(\d+)", link)
+    return int(m.group(1)) if m else None
+
+
+def _set_link_url(link, spread, page=None):
+    base = f"/notitieboek/spread/{spread}"
+    if page is not None:
+        return f"{base}?page={int(page)}"
+    return base
+
+
+def shifted_page_number(old_page, target_page, delta, delete_target=False):
+    if old_page is None:
+        return None
+    if delete_target and old_page == target_page:
+        return None
+    if delta > 0 and old_page >= target_page:
+        return old_page + delta
+    if delta < 0 and old_page > target_page:
+        return old_page + delta
+    return old_page
+
+
 def resolve_topic_from_link(user_id, link):
     if not link:
         return "", ""
@@ -129,6 +155,8 @@ def resolve_topic_from_link(user_id, link):
         return "", ""
 
     spread = int(match.group(1))
+    linked_page = get_link_page(link)
+
     notes = (
         Note.query.filter_by(user_id=user_id)
         .order_by(Note.page.asc(), Note.id.asc())
@@ -140,17 +168,24 @@ def resolve_topic_from_link(user_id, link):
     right_book_page = spread * 2
     max_note_page = max(0, right_book_page - reserved)
 
-    collection = ""
-    subject = ""
     current_col = ""
-
+    topics_by_page = {}
     for n in notes:
         col = (n.collection or "").strip()
         sub = (n.subject or "").strip()
         if col:
             current_col = col
-        eff_col = col or current_col
+        topics_by_page[n.page] = (col or current_col, sub)
 
+    if linked_page is not None and (linked_page + reserved) in (left_book_page, right_book_page):
+        col, sub = topics_by_page.get(linked_page, ("", ""))
+        if col or sub:
+            return col, sub
+
+    collection = ""
+    subject = ""
+    for n in notes:
+        eff_col, sub = topics_by_page.get(n.page, ("", ""))
         if n.page <= max_note_page:
             if eff_col:
                 collection = eff_col
@@ -159,8 +194,7 @@ def resolve_topic_from_link(user_id, link):
 
         note_book_page = n.page + reserved
         if note_book_page in (left_book_page, right_book_page) and (eff_col or sub):
-            collection = eff_col
-            subject = sub or subject
+            return eff_col, sub or subject
 
     return collection, subject
 
@@ -245,14 +279,29 @@ def sync_event_links_after_page_shift(user_id, snapshots):
         .order_by(Note.page.asc(), Note.id.asc())
         .all()
     )
-    for ev, col_name, sub_name in snapshots:
-        updated_url = get_current_note_url_for_topic(
-            user_id=user_id,
-            collection=col_name,
-            subject=sub_name,
-            fallback_link=ev.link,
-            notes=notes,
-        )
+    reserved = _get_reserved_index_pages(notes)
+
+    for snap in snapshots:
+        if len(snap) == 4:
+            ev, col_name, sub_name, shifted_page = snap
+        else:
+            ev, col_name, sub_name = snap
+            shifted_page = None
+
+        if shifted_page is not None:
+            new_spread = _note_page_to_spread(shifted_page, reserved)
+            updated_url = _set_link_url(ev.link, new_spread, shifted_page)
+        else:
+            fallback_url = get_current_note_url_for_topic(
+                user_id=user_id,
+                collection=col_name,
+                subject=sub_name,
+                fallback_link=ev.link,
+                notes=notes,
+            )
+            m = re.search(r"/notitieboek/spread/(\d+)", fallback_url or "")
+            updated_url = _set_link_url(fallback_url, int(m.group(1)), None) if m else fallback_url
+
         if updated_url and updated_url != ev.link:
             ev.link = updated_url
 
@@ -263,7 +312,11 @@ def shift_pages_and_sync(user_id, target_page, delta, delete_target=False):
         Event.link.isnot(None),
     ).all()
     snapshots = [
-        (ev, *resolve_topic_from_link(user_id, ev.link))
+        (
+            ev,
+            *resolve_topic_from_link(user_id, ev.link),
+            shifted_page_number(get_link_page(ev.link), target_page, delta, delete_target),
+        )
         for ev in linked_events
     ]
 

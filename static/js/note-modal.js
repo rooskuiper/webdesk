@@ -112,7 +112,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const selectedOption = topicSelect?.selectedOptions?.[0] || null;
     const collectionName = (selectedOption?.dataset?.collection || "").trim();
     const subjectName = (selectedOption?.dataset?.subject || "").trim();
-    const noteUrl = selectedOption?.dataset?.url || null;
+    const rawUrl = selectedOption?.dataset?.url || null;
+    const page = (selectedOption?.dataset?.page || "").trim();
+    const noteUrl = rawUrl
+      ? (page ? `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}page=${encodeURIComponent(page)}` : rawUrl)
+      : null;
 
     if (!topicSelect?.value) {
       window.PlannerApp.pendingLinkedNote = {
