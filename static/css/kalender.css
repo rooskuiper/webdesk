@@ -349,6 +349,7 @@ footer {
 
 .fc .fc-button,
 .fc .fc-button-primary {
+  min-width: 38px;
   background-color: lightsteelblue;
   border-color: lightsteelblue;
   color: #ffffff;

@@ -1293,5 +1293,36 @@ document.addEventListener("DOMContentLoaded", () => {
   (async function initNotebook() {
     notebookData = await loadNotebookFromBackend();
     await renderSpread(currentSpread, false);
+
+    window.initPageTutorial?.({
+      storageKey: "webdesk_tutorial_seen_notitieboek",
+      enabled: Boolean(window.SHOW_NOTEBOOK_TUTORIAL),
+      steps: [
+        {
+          selector: "#format-toggle-btn",
+          title: "Tekstopmaak",
+          text: "Open hier het opmaakmenu voor vet, cursief, doorhalen, lijsten en koppen.",
+        },
+        {
+          selector: "#add-event-menu-btn",
+          title: "Evenement toevoegen",
+          text: "Voeg direct een nieuw kalender-evenement toe vanuit de actieve notitiepagina.",
+        },
+        {
+          selector: "#index-toggle-btn",
+          title: "Indexmenu",
+          text: "Open de index om snel naar een collectie of onderwerp te springen.",
+        },
+        {
+          getTarget: () => {
+            const prev = document.getElementById("prev-spread-btn");
+            const next = document.getElementById("next-spread-btn");
+            return next || prev;
+          },
+          title: "Bladeren door spreads",
+          text: "Gebruik de pijlen links en rechts om tussen index- en notitiepagina's te bladeren.",
+        },
+      ],
+    });
   })();
 });

@@ -6,6 +6,7 @@
     <title>Notitieboek</title>
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/notitieboek.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutorial.css') }}" />
   </head>
   <body data-spread="{{ spread | default(1) }}">
     <div class="buttons-right">
@@ -270,6 +271,12 @@
       </div>
     </main>
 
+    {% if show_tutorial %}
+    <script>
+      window.SHOW_NOTEBOOK_TUTORIAL = true;
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
     <script src="{{ url_for('static', filename='js/notitieboek.js') }}"></script>
     <script src="{{ url_for('static', filename='js/event-modal.js') }}"></script>
     <script src="{{ url_for('static', filename='js/note-modal.js') }}"></script>

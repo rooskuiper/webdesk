@@ -1,0 +1,82 @@
+.tutorial-highlight {
+  z-index: 10002 !important;
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px rgba(59, 130, 246, 0.75) !important;
+  border-radius: 8px;
+}
+
+.tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 10001;
+}
+
+.tutorial-popover {
+  position: fixed;
+  z-index: 10003;
+  max-width: 340px;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 14px 35px rgba(15, 23, 42, 0.28);
+  font-family: inherit;
+}
+
+.tutorial-step-counter {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.tutorial-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.tutorial-text {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-nav-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.tutorial-popover button {
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+}
+
+.tutorial-popover button.tutorial-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.tutorial-popover button.tutorial-skip {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.hidden {
+  display: none !important;
+}

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Homepagina</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutorial.css') }}" />
   </head>
   <body>
     <main>
@@ -39,6 +40,12 @@
             </svg>
           </div>
     </main>
+    {% if show_tutorial %}
+    <script>
+      window.SHOW_HOME_TUTORIAL = true;
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
     <script src="{{ url_for('static', filename='js/home.js') }}"></script>
   </body>
   <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">

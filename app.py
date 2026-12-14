@@ -183,13 +183,16 @@ def home():
         "home.html",
         weer_filepath=_cache["weer_filepath"],
         weer_image=_cache["weer_image"],
+        show_tutorial=True,
     )
 
 @app.route("/kalender")
 @login_required
 def kalender():
     linked_topics = get_linked_topics_for_user(session["user_id"])
-    return render_template("kalender.html", linked_topics=linked_topics)
+    return render_template("kalender.html",
+                           linked_topics=linked_topics,
+                           show_tutorial=True)
 
 @app.post("/api/import-ics")
 @login_required
@@ -507,10 +510,12 @@ def is_empty_note_html(html: str) -> bool:
 @login_required
 def notebook(spread=1):
     linked_topics = get_linked_topics_for_user(session["user_id"])
+    is_main_notebook_route = request.path.rstrip("/") == "/notitieboek"
     return render_template(
         "notitieboek.html",
         spread=max(1, spread),
         linked_topics=linked_topics,
+        show_tutorial=is_main_notebook_route, # checkt of de route gelijk staat aan de index of een spread
     )
 
 

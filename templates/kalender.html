@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kalender</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/kalender.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tutorial.css') }}" />
   </head>
   <body>
     <header class="toolbar">
@@ -165,9 +166,16 @@
     <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray"></footer>
 
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js"></script>
+    {% if show_tutorial %}
+    <script>
+      window.SHOW_CALENDAR_TUTORIAL = true;
+    </script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
     <script src="{{ url_for('static', filename='js/kalender.js') }}"></script>
     <script src="{{ url_for('static', filename='js/note-modal.js') }}"></script>
     <script src="{{ url_for('static', filename='js/event-modal.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ics-modal.js') }}"></script>
+
   </body>
 </html>

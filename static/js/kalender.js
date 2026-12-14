@@ -286,7 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
     headerToolbar: {
       left: "vandaagKnop weergaveKnop",
       center: "prev title next",
-      right: "bewerkAgendaKnop verversAgendaKnop voegEventToeKnop koppelAgendaKnop",
+      right: "voegEventToeKnop bewerkAgendaKnop verversAgendaKnop koppelAgendaKnop",
     },
     customButtons: {
       vandaagKnop: {
@@ -427,9 +427,65 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   calendar.render();
-    if (eventPopupEl && calendarEl) {
-      calendarEl.appendChild(eventPopupEl);
-    }
+  if (eventPopupEl && calendarEl) {
+    calendarEl.appendChild(eventPopupEl);
+  }
+
+  window.initPageTutorial?.({
+    storageKey: "webdesk_tutorial_seen_kalender",
+    enabled: Boolean(window.SHOW_CALENDAR_TUTORIAL),
+    steps: [
+      {
+        selector: ".fc-vandaagKnop-button",
+        title: "Vandaag",
+        text: "Spring met één klik terug naar de huidige week.",
+      },
+      {
+        selector: ".fc-weergaveKnop-button",
+        title: "Toggle weergave",
+        text: "Wissel tussen de standaard weergave (09:00–20:00) en een volledige 24-uurs weergave.",
+      },
+      {
+        selector: ".fc-voegEventToeKnop-button",
+        title: "Evenement toevoegen",
+        text: "Maak een nieuw evenement aan en koppel eventueel een notitie met de \"+\"-knop in het formulier.",
+      },
+      {
+        selector: ".fc-bewerkAgendaKnop-button",
+        title: "Evenement bewerken",
+        text: "Zet de bewerkmodus aan of uit. Klik in deze modus op een evenement om het aan te passen of te verwijderen.",
+      },
+      {
+        selector: ".fc-verversAgendaKnop-button",
+        title: "Synchroniseren",
+        text: "Synchroniseer je gekoppelde agenda's handmatig zodat nieuwe wijzigingen direct worden geïmporteerd.",
+      },
+      {
+        selector: ".fc-koppelAgendaKnop-button",
+        title: "Agenda koppelen",
+        text: "Koppel je Google Agenda en MyTimetable rooster via een ICS-link door een bron te selecteren in het dropdown menu en de link te plakken",
+      },
+      {
+        getTarget: () => {
+          const prev = calendarEl?.querySelector(".fc-prev-button");
+          const next = calendarEl?.querySelector(".fc-next-button");
+          return prev?.parentElement || prev || next;
+        },
+        title: "Weken navigeren",
+        text: "Gebruik de pijlen om naar de vorige of volgende week te navigeren.",
+      },
+      {
+        selector: ".sticky-tasks",
+        title: "To-do lijst",
+        text: "Houd weektaken bij. Gebruik de \"+\"-knop om een taak toe te voegen en de \"×\"-knop naast een taak om deze te verwijderen.",
+      },
+      {
+        selector: ".sticky-notes",
+        title: "Sticky note",
+        text: "Noteer hier korte notities of reminders voor de geselecteerde week.",
+      },
+    ],
+  });
 
   async function triggerCalendarSync(force = false) {
     const refreshBtn = calendarEl.querySelector(".fc-verversAgendaKnop-button");
