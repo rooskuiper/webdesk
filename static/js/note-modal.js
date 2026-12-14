@@ -8,8 +8,67 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("topic-search-input");
   const topicSelect = document.getElementById("topic-select");
 
-  const allOptions = topicSelect ? Array.from(topicSelect.querySelectorAll("option")) : [];
-  const allOptgroups = topicSelect ? Array.from(topicSelect.querySelectorAll("optgroup")) : [];
+  let allOptions = [];
+  let allOptgroups = [];
+
+  async function reloadTopics() {
+    if (!topicSelect) return;
+    try {
+      const res = await fetch("/api/notebook");
+      if (!res.ok) return;
+      const { pages = {} } = await res.json();
+
+      const currentVal = topicSelect.value;
+      topicSelect.innerHTML =
+        '<option value="" data-collection="" data-subject="" data-url="">-- Geen koppeling --</option>';
+
+      let lastCol = "";
+      const seen = new Set();
+
+      Object.values(pages)
+        .sort((a, b) => a.page_number - b.page_number)
+        .forEach((p) => {
+          const col = (p.collection || "").trim() || lastCol;
+          if ((p.collection || "").trim()) lastCol = (p.collection || "").trim();
+          const sub = (p.subject || "").trim();
+          if (!col && !sub) return;
+
+          const key = `${col.toLowerCase()}||${sub.toLowerCase()}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+
+          let group = Array.from(topicSelect.querySelectorAll("optgroup")).find(
+            (g) => g.label === (col || "Zonder collectie")
+          );
+          if (!group) {
+            group = document.createElement("optgroup");
+            group.label = col || "Zonder collectie";
+            topicSelect.appendChild(group);
+          }
+
+          if (sub) {
+            const opt = document.createElement("option");
+            opt.value = `${col}||${sub}`;
+            opt.dataset.collection = col;
+            opt.dataset.subject = sub;
+            opt.dataset.page = p.page_number;
+            opt.dataset.url = `/notitieboek/spread/${Math.ceil(p.page_number / 2)}`;
+            opt.textContent = sub;
+            group.appendChild(opt);
+          }
+        });
+
+      allOptions = Array.from(topicSelect.querySelectorAll("option"));
+      allOptgroups = Array.from(topicSelect.querySelectorAll("optgroup"));
+      topicSelect.value = allOptions.some((o) => o.value === currentVal) ? currentVal : "";
+      filterTopics(searchInput?.value || "");
+    } catch {
+      // Laat huidige lijst staan bij netwerkfout
+    }
+  }
+
+  window.PlannerApp.reloadNoteTopics = reloadTopics;
+  reloadTopics();
 
   function updateBadgeText(pending) {
     if (!noteBadge) return;
@@ -86,7 +145,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  openNoteBtn?.addEventListener("click", () => {
+  openNoteBtn?.addEventListener("click", async () => {
+    await reloadTopics();
     if (searchInput) searchInput.value = "";
     filterTopics("");
 

@@ -662,6 +662,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     await renderSpread(currentSpread, false);
+    window.PlannerApp.reloadNoteTopics?.();
   }
 
   function updatePageStateFromHtml(pageNumber, rawHtml, { markForDeleteIfCleared = false } = {}) {
