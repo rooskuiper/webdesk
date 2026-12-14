@@ -34,6 +34,24 @@ document.addEventListener("DOMContentLoaded", () => {
   const indexToggleBtn = document.getElementById("index-toggle-btn");
   const indexDropdown = document.getElementById("index-dropdown");
 
+  const INDEX_OPEN_KEY = "webdesk_notebook_index_open";
+
+  function isNotebookPathname(pathname = window.location.pathname) {
+    return pathname === "/notitieboek" || pathname.startsWith("/notitieboek/");
+  }
+
+  function saveIndexOpenState(isOpen) {
+    try {
+      if (isOpen && isNotebookPathname()) {
+        sessionStorage.setItem(INDEX_OPEN_KEY, "1");
+      } else {
+        sessionStorage.removeItem(INDEX_OPEN_KEY);
+      }
+    } catch {
+      // Negeer storage-fouten
+    }
+  }
+
   const insertPageLeftBtn = document.getElementById("insert-page-left-btn");
   const insertPageRightBtn = document.getElementById("insert-page-right-btn");
 
@@ -503,20 +521,25 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     indexDropdown.querySelectorAll(".index-link-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setIndexMenuOpen(false);
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        saveIndexOpenState(true);
+        setIndexMenuOpen(true);
       });
     });
   }
 
-  function setIndexMenuOpen(isOpen) {
+  function setIndexMenuOpen(isOpen, { persist = true, rebuild = true } = {}) {
     if (!indexDropdown || !indexToggleBtn) return;
-    if (isOpen) {
+    if (isOpen && rebuild) {
       renderIndexMenu();
     }
     indexDropdown.classList.toggle("hidden", !isOpen);
     indexToggleBtn.closest(".index-menu")?.classList.toggle("is-open", isOpen);
     indexToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    if (persist) {
+      saveIndexOpenState(isOpen);
+    }
   }
 
   function renderPageHeader(side, pageNumber, entry, headerEl) {
@@ -802,6 +825,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       renderIndexMenu();
+      const shouldBeOpen =
+        isNotebookPathname() && sessionStorage.getItem(INDEX_OPEN_KEY) === "1";
+      setIndexMenuOpen(shouldBeOpen, { persist: shouldBeOpen, rebuild: false });
     } finally {
       isRenderingSpread = false;
     }
@@ -1035,6 +1061,16 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
       setIndexMenuOpen(false);
     }
+
+    const clickedLink = e.target.closest("a[href]");
+
+    if (clickedLink) {
+      const url = new URL(clickedLink.href, window.location.origin);
+      if (url.origin === window.location.origin && !isNotebookPathname(url.pathname)) {
+        saveIndexOpenState(false);
+        setIndexMenuOpen(false, { persist: false });
+      }
+    }
   });
 
   document.addEventListener("keydown", (e) => {
@@ -1088,13 +1124,23 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  prevBtn?.addEventListener("click", () => {
+  prevBtn?.addEventListener("click", (e) => {
     if (currentSpread > 1) {
+      const wasOpen = indexDropdown && !indexDropdown.classList.contains("hidden");
+      if (wasOpen) {
+        e.stopPropagation();
+        setIndexMenuOpen(true);
+      }
       renderSpread(currentSpread - 1);
     }
   });
 
-  nextBtn?.addEventListener("click", () => {
+  nextBtn?.addEventListener("click", (e) => {
+    const wasOpen = indexDropdown && !indexDropdown.classList.contains("hidden");
+    if (wasOpen) {
+      e.stopPropagation();
+      setIndexMenuOpen(true);
+    }
     renderSpread(currentSpread + 1);
   });
 
@@ -1293,6 +1339,10 @@ document.addEventListener("DOMContentLoaded", () => {
   (async function initNotebook() {
     notebookData = await loadNotebookFromBackend();
     await renderSpread(currentSpread, false);
+
+    const shouldKeepIndexOpen =
+      isNotebookPathname() && sessionStorage.getItem(INDEX_OPEN_KEY) === "1";
+    setIndexMenuOpen(shouldKeepIndexOpen, { persist: shouldKeepIndexOpen });
 
     window.initPageTutorial?.({
       storageKey: "webdesk_tutorial_seen_notitieboek",
