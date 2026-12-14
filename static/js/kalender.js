@@ -75,6 +75,9 @@ document.addEventListener("DOMContentLoaded", () => {
     textInput.value = task.text || "";
     textInput.placeholder = "Nieuwe taak...";
     textInput.addEventListener("input", () => {
+      while (textInput.scrollWidth > textInput.clientWidth && textInput.value.length > 0) {
+        textInput.value = textInput.value.slice(0, -1);
+      }
       tasks[index].text = textInput.value;
       tasksDirty = true;
       saveTasksLocal();
