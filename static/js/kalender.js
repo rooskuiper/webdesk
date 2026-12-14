@@ -409,16 +409,19 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     eventClick(info) {
-      const clickedLink = info.jsEvent.target?.closest?.("a");
-      if (!clickedLink) {
-        info.jsEvent.preventDefault();
-      }
+      const clickedNoteLink = info.jsEvent.target?.closest?.("a.fc-event-note-link");
 
       if (isEditMode) {
+        info.jsEvent.preventDefault();
         window.PlannerApp.openEditEventModal?.(info.event);
         return;
       }
 
+      if (clickedNoteLink) { // Voorkomt pop-up bij klikken link
+        return;
+      }
+
+      info.jsEvent.preventDefault();
       openEventPopupFromElement(info.el, info.event);
     },
   });
