@@ -739,6 +739,93 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+    let hasTriggeredSpreadTutorial = false;
+    let hasClickedNextSpreadBtn = false;
+
+    function isElementVisibleForTutorial(selector) {
+      const el = document.querySelector(selector);
+      if (!el) return false;
+      if (el.closest('.hidden') || el.classList.contains('hidden')) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+        return false;
+      }
+      return true;
+    }
+
+    function startNotebookTutorial() {
+      window.initPageTutorial?.({
+        storageKey: "webdesk_tutorial_seen_notitieboek",
+        enabled: Boolean(window.SHOW_NOTEBOOK_TUTORIAL),
+        steps: [
+          {
+            selector: "#format-toggle-btn",
+            title: "Tekstopmaak",
+            text: "Open hier het opmaakmenu voor vet, cursief, doorhalen, lijsten en koppen.",
+          },
+          {
+            selector: "#add-event-menu-btn",
+            title: "Evenement toevoegen",
+            text: "Voeg direct een nieuw kalender-evenement toe vanuit de actieve notitiepagina.",
+          },
+          {
+            selector: "#index-toggle-btn",
+            title: "Indexmenu",
+            text: "Open de index om snel naar een collectie of onderwerp te springen.",
+          },
+          {
+            getTarget: () => {
+              const prev = document.getElementById("prev-spread-btn");
+              const next = document.getElementById("next-spread-btn");
+              return next || prev;
+            },
+            title: "Bladeren door spreads",
+            text: "Gebruik de pijlen links en rechts om tussen index- en notitiepagina's te bladeren.",
+          },
+        ],
+      });
+    }
+
+    function maybeStartSpreadTutorial() {
+      if (hasTriggeredSpreadTutorial) return;
+      if (!hasClickedNextSpreadBtn) return;
+      if (!window.SHOW_NOTEBOOK_SPREAD_TUTORIAL) return;
+      if (renderedLeftPage !== 1 && renderedRightPage !== 1) return;
+      if (!isElementVisibleForTutorial('#left-collection-input')) return;
+
+      hasTriggeredSpreadTutorial = true;
+
+      window.initPageTutorial?.({
+        storageKey: "webdesk_tutorial_seen_notitieboek_spread",
+        enabled: true,
+        steps: [
+          {
+            selector: "#left-collection-input",
+            title: "Collectienaam",
+            text: "Vul hier de naam van de collectie in om je notities te groeperen.",
+          },
+          {
+            selector: "#left-subject-input",
+            title: "Onderwerp",
+            text: "Geef hier het onderwerp van deze notitiepagina op; dit verschijnt ook in de index en bij het koppelen aan een evenement.",
+          },
+          {
+            selector: "#delete-page-left-btn",
+            title: "Pagina verwijderen",
+            text: "Verwijder hiermee de huidige notitiepagina en schuif latere pagina's weer op.",
+          },
+          {
+            selector: "#insert-page-left-btn",
+            title: "Pagina invoegen",
+            text: "Gebruik deze knop om een lege notitiepagina in te voegen en volgende pagina's automatisch door te schuiven.",
+          },
+        ],
+      });
+    }
+
+    startNotebookTutorial();
+    maybeStartSpreadTutorial();
+
   async function renderSpread(spread, updateUrl = true) {
     if (!isRenderingSpread && (renderedLeftPage !== null || renderedRightPage !== null)) {
       captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
@@ -815,6 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       renderedLeftPage = renderSide("left", leftBookPage);
       renderedRightPage = renderSide("right", rightBookPage);
+      maybeStartSpreadTutorial();
 
       if (prevBtn) prevBtn.disabled = currentSpread <= 1;
 
@@ -1135,13 +1223,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  nextBtn?.addEventListener("click", (e) => {
+  nextBtn?.addEventListener("click", async (e) => {
+    hasClickedNextSpreadBtn = true;
     const wasOpen = indexDropdown && !indexDropdown.classList.contains("hidden");
     if (wasOpen) {
       e.stopPropagation();
       setIndexMenuOpen(true);
     }
-    renderSpread(currentSpread + 1);
+    await renderSpread(currentSpread + 1);
+    maybeStartSpreadTutorial();
   });
 
   window.addEventListener("popstate", (event) => {
@@ -1343,36 +1433,5 @@ document.addEventListener("DOMContentLoaded", () => {
     const shouldKeepIndexOpen =
       isNotebookPathname() && sessionStorage.getItem(INDEX_OPEN_KEY) === "1";
     setIndexMenuOpen(shouldKeepIndexOpen, { persist: shouldKeepIndexOpen });
-
-    window.initPageTutorial?.({
-      storageKey: "webdesk_tutorial_seen_notitieboek",
-      enabled: Boolean(window.SHOW_NOTEBOOK_TUTORIAL),
-      steps: [
-        {
-          selector: "#format-toggle-btn",
-          title: "Tekstopmaak",
-          text: "Open hier het opmaakmenu voor vet, cursief, doorhalen, lijsten en koppen.",
-        },
-        {
-          selector: "#add-event-menu-btn",
-          title: "Evenement toevoegen",
-          text: "Voeg direct een nieuw kalender-evenement toe vanuit de actieve notitiepagina.",
-        },
-        {
-          selector: "#index-toggle-btn",
-          title: "Indexmenu",
-          text: "Open de index om snel naar een collectie of onderwerp te springen.",
-        },
-        {
-          getTarget: () => {
-            const prev = document.getElementById("prev-spread-btn");
-            const next = document.getElementById("next-spread-btn");
-            return next || prev;
-          },
-          title: "Bladeren door spreads",
-          text: "Gebruik de pijlen links en rechts om tussen index- en notitiepagina's te bladeren.",
-        },
-      ],
-    });
   })();
 });

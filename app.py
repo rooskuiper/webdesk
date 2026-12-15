@@ -515,7 +515,8 @@ def notebook(spread=1):
         "notitieboek.html",
         spread=max(1, spread),
         linked_topics=linked_topics,
-        show_tutorial=is_main_notebook_route, # checkt of de route gelijk staat aan de index of een spread
+        show_tutorial=is_main_notebook_route,
+        show_spread_tutorial=not is_main_notebook_route,
     )
 
 

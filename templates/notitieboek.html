@@ -273,7 +273,12 @@
 
     {% if show_tutorial %}
     <script>
-      window.SHOW_NOTEBOOK_TUTORIAL = true;
+        window.SHOW_NOTEBOOK_TUTORIAL = true;
+    </script>
+    {% endif %}
+    {% if show_spread_tutorial %}
+    <script>
+        window.SHOW_NOTEBOOK_SPREAD_TUTORIAL = true;
     </script>
     {% endif %}
     <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
