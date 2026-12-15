@@ -300,7 +300,8 @@ def sync_event_links_after_page_shift(user_id, snapshots):
                 notes=notes,
             )
             m = re.search(r"/notitieboek/spread/(\d+)", fallback_url or "")
-            updated_url = _set_link_url(fallback_url, int(m.group(1)), None) if m else fallback_url
+            existing_page = get_link_page(ev.link)
+            updated_url = _set_link_url(fallback_url, int(m.group(1)), existing_page) if m else fallback_url
 
         if updated_url and updated_url != ev.link:
             ev.link = updated_url

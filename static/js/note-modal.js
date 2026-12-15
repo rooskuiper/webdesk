@@ -11,6 +11,58 @@ document.addEventListener("DOMContentLoaded", () => {
   let allOptions = [];
   let allOptgroups = [];
 
+  const INDEX_LINES_PER_PAGE = 16;
+
+  function hasMeaningfulPageContent(p) {
+    if (!p) return false;
+    const rawText = (p.content || "")
+      .replaceAll("&nbsp;", " ")
+      .replace(/<[^>]+>/g, "")
+      .trim();
+    const col = (p.collection || "").trim();
+    const sub = (p.subject || "").trim();
+    return Boolean(rawText || col || sub);
+  }
+
+  function getReservedIndexBookPages(pagesObj = {}) {
+    const ordered = Object.values(pagesObj)
+      .filter((p) => {
+        const num = parseInt(p?.page_number, 10);
+        return !Number.isNaN(num) && num >= 1 && hasMeaningfulPageContent(p);
+      })
+      .sort((a, b) => (parseInt(a.page_number, 10) || 0) - (parseInt(b.page_number, 10) || 0));
+
+    let rowsCount = 0;
+    let lastCol = "";
+    const seenTopics = new Set();
+    const seenCollections = new Set();
+
+    ordered.forEach((p) => {
+      const explicitCol = (p.collection || "").trim();
+      if (explicitCol) lastCol = explicitCol;
+      const effCol = explicitCol || lastCol;
+      const sub = (p.subject || "").trim();
+
+      if (!effCol && !sub) return;
+
+      const key = `${effCol.toLowerCase()}||${sub.toLowerCase()}`;
+      if (seenTopics.has(key)) return;
+      seenTopics.add(key);
+
+      if (effCol && !seenCollections.has(effCol.toLowerCase())) {
+        seenCollections.add(effCol.toLowerCase());
+        rowsCount += 1;
+      }
+      if (sub) {
+        rowsCount += 1;
+      }
+    });
+
+    const indexPagesCount =
+      rowsCount > 0 ? Math.max(1, Math.ceil(rowsCount / INDEX_LINES_PER_PAGE)) : 1;
+    return indexPagesCount % 2 === 1 ? indexPagesCount + 1 : indexPagesCount;
+  }
+
   async function reloadTopics() {
     if (!topicSelect) return;
     try {
@@ -24,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       let lastCol = "";
       const seen = new Set();
+      const reservedBookPages = getReservedIndexBookPages(pages);
 
       Object.values(pages)
         .sort((a, b) => a.page_number - b.page_number)
@@ -47,12 +100,13 @@ document.addEventListener("DOMContentLoaded", () => {
           }
 
           if (sub) {
+            const pageNum = parseInt(p.page_number, 10);
             const opt = document.createElement("option");
             opt.value = `${col}||${sub}`;
             opt.dataset.collection = col;
             opt.dataset.subject = sub;
-            opt.dataset.page = p.page_number;
-            opt.dataset.url = `/notitieboek/spread/${Math.ceil(p.page_number / 2)}`;
+            opt.dataset.page = pageNum;
+            opt.dataset.url = `/notitieboek/spread/${Math.ceil((pageNum + reservedBookPages) / 2)}`;
             opt.textContent = sub;
             group.appendChild(opt);
           }
