@@ -1,11 +1,6 @@
-window.initPageTutorial = function ({ storageKey, enabled, steps }) {
+window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps }) {
   if (!enabled || !Array.isArray(steps) || steps.length === 0) return;
-
-  try {
-    if (localStorage.getItem(storageKey) === "1") return;
-  } catch {
-    // Negeer storage-fouten
-  }
+  const resolvedKey = tutorialKey || storageKey || "";
 
   let currentIndex = 0;
   let activeTarget = null;
@@ -34,10 +29,12 @@ window.initPageTutorial = function ({ storageKey, enabled, steps }) {
     window.removeEventListener("resize", positionPopover);
     window.removeEventListener("scroll", positionPopover, true);
     document.removeEventListener("keydown", handleKeyDown);
-    try {
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      // Negeer storage-fouten
+    if (resolvedKey) {
+      fetch("/api/tutorials/seen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tutorial: resolvedKey }),
+      }).catch(() => {});
     }
   }
 

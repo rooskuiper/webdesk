@@ -25,8 +25,8 @@ setInterval(updateClock, 1000);
 
 document.addEventListener("DOMContentLoaded", () => {
   window.initPageTutorial?.({
-    storageKey: "webdesk_tutorial_seen_home",
-    enabled: Boolean(window.SHOW_HOME_TUTORIAL),
+    tutorialKey: "home",
+    enabled: Boolean(window.SHOW_HOMEPAGINA_TUTORIAL),
     steps: [
       {
         selector: ".hotspot--notebook",

@@ -349,3 +349,18 @@ def shift_pages_and_sync(user_id, target_page, delta, delete_target=False):
     sync_event_links_after_page_shift(user_id, snapshots)
     db.session.commit()
     return len(notes)
+
+
+TUTORIAL_BITS = {
+    "home": 1 << 0,
+    "kalender": 1 << 1,
+    "notitieboek": 1 << 2,
+    "notitieboek_spread": 1 << 3,
+}
+
+def should_show_tutorial(user, key: str) -> bool:
+    bit = TUTORIAL_BITS.get(key)
+    if not bit or not user:
+        return False
+    current_mask = getattr(user, "seen_tutorials_mask", 0) or 0
+    return (current_mask & bit) == 0

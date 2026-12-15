@@ -755,8 +755,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function startNotebookTutorial() {
       window.initPageTutorial?.({
-        storageKey: "webdesk_tutorial_seen_notitieboek",
-        enabled: Boolean(window.SHOW_NOTEBOOK_TUTORIAL),
+        tutorialKey: "notitieboek",
+        enabled: Boolean(window.SHOW_NOTITIEBOEK_TUTORIAL),
         steps: [
           {
             selector: "#format-toggle-btn",
@@ -789,14 +789,14 @@ document.addEventListener("DOMContentLoaded", () => {
     function maybeStartSpreadTutorial() {
       if (hasTriggeredSpreadTutorial) return;
       if (!hasClickedNextSpreadBtn) return;
-      if (!window.SHOW_NOTEBOOK_SPREAD_TUTORIAL) return;
+      if (!window.SHOW_NOTITIEBOEK_SPREAD_TUTORIAL) return;
       if (renderedLeftPage !== 1 && renderedRightPage !== 1) return;
       if (!isElementVisibleForTutorial('#left-collection-input')) return;
 
       hasTriggeredSpreadTutorial = true;
 
       window.initPageTutorial?.({
-        storageKey: "webdesk_tutorial_seen_notitieboek_spread",
+        tutorialKey: "notitieboek_spread",
         enabled: true,
         steps: [
           {

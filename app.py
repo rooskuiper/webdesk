@@ -34,6 +34,40 @@ app.config["SESSION_TYPE"] = "filesystem"
 
 Session(app)
 
+# --- Bitmask bijhouden voor tutorials homepagina, kalender en notitieboek ---
+TUTORIAL_BITS = {
+    "home": 1 << 0,
+    "kalender": 1 << 1,
+    "notitieboek": 1 << 2,
+    "notitieboek_spread": 1 << 3,
+}
+
+def should_show_tutorial(user, key: str) -> bool:
+    bit = TUTORIAL_BITS.get(key)
+    if not bit or not user:
+        return False
+    current_mask = getattr(user, "seen_tutorials_mask", 0) or 0
+    return (current_mask & bit) == 0
+
+@app.post("/api/tutorials/seen")
+@login_required
+def mark_tutorial_seen():
+    data = request.get_json(silent=True) or {}
+    key = (data.get("tutorial") or "").strip()
+    bit = TUTORIAL_BITS.get(key)
+    if not bit:
+        return jsonify({"error": "Onbekende tutorial"}), 400
+
+    user = db.session.get(User, session["user_id"])
+    if not user:
+        return jsonify({"error": "Gebruiker niet gevonden"}), 404
+
+    current_mask = getattr(user, "seen_tutorials_mask", 0) or 0
+    user.seen_tutorials_mask = current_mask | bit
+    db.session.commit()
+    return jsonify({"ok": True, "seen_tutorials_mask": user.seen_tutorials_mask}), 200
+
+
 API_KEY = os.getenv("WEERLIVE_API_KEY")
 CACHE_REFRESH = timedelta(minutes=10)
 
@@ -179,20 +213,22 @@ def home():
             app.logger.warning("Weerlive API fout: %s", exc)
             _cache["verloopt_op"] = huidige_tijd + timedelta(seconds=60)
 
+    user = db.session.get(User, session["user_id"])
     return render_template(
         "home.html",
         weer_filepath=_cache["weer_filepath"],
         weer_image=_cache["weer_image"],
-        show_tutorial=True,
+        show_tutorial=should_show_tutorial(user, "home"),
     )
 
 @app.route("/kalender")
 @login_required
 def kalender():
+    user = db.session.get(User, session["user_id"])
     linked_topics = get_linked_topics_for_user(session["user_id"])
     return render_template("kalender.html",
                            linked_topics=linked_topics,
-                           show_tutorial=True)
+                           show_tutorial=should_show_tutorial(user, "kalender"))
 
 @app.post("/api/import-ics")
 @login_required
@@ -509,14 +545,15 @@ def is_empty_note_html(html: str) -> bool:
 @app.route("/notitieboek/spread/<int:spread>")
 @login_required
 def notebook(spread=1):
+    user = db.session.get(User, session["user_id"])
     linked_topics = get_linked_topics_for_user(session["user_id"])
     is_main_notebook_route = request.path.rstrip("/") == "/notitieboek"
     return render_template(
         "notitieboek.html",
         spread=max(1, spread),
         linked_topics=linked_topics,
-        show_tutorial=is_main_notebook_route,
-        show_spread_tutorial=not is_main_notebook_route,
+        show_tutorial=is_main_notebook_route and should_show_tutorial(user, "notitieboek"),
+        show_spread_tutorial=should_show_tutorial(user, "notitieboek_spread"),
     )
 
 

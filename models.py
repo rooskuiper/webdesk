@@ -7,6 +7,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String, nullable=False)
     hash = db.Column(db.String, nullable=False)
+    seen_tutorials_mask = db.Column(db.Integer, nullable=False, default=0) # check of user tutorials heeft gezien d.m.v. bitmask
 
 class Subscription(db.Model):
     __tablename__ = "subscriptions"

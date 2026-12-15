@@ -432,8 +432,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   window.initPageTutorial?.({
-    storageKey: "webdesk_tutorial_seen_kalender",
-    enabled: Boolean(window.SHOW_CALENDAR_TUTORIAL),
+    tutorialKey: "kalender",
+    enabled: Boolean(window.SHOW_KALENDER_TUTORIAL),
     steps: [
       {
         selector: ".fc-vandaagKnop-button",
