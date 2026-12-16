@@ -66,7 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentSpread = Math.max(1, parseInt(bodyEl.dataset.spread || "1", 10));
   let notebookData = loadLocalData();
   let isRenderingSpread = false;
-  let isPaginating = false;
   let isSyncing = false;
   let isRevertingTopicInput = false;
 
@@ -88,13 +87,13 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   leftQuill.root.addEventListener("blur", () => {
-    if (!isRenderingSpread && !isPaginating && renderedLeftPage !== null) {
+    if (!isRenderingSpread && renderedLeftPage !== null) {
       handlePageBlur("left", renderedLeftPage);
     }
   });
 
   rightQuill.root.addEventListener("blur", () => {
-    if (!isRenderingSpread && !isPaginating && renderedRightPage !== null) {
+    if (!isRenderingSpread && renderedRightPage !== null) {
       handlePageBlur("right", renderedRightPage);
     }
   });
@@ -354,10 +353,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return indexCount % 2 === 1 ? indexCount + 1 : indexCount;
   }
 
-  function notePageToDisplayPage(notePageNum) {
-    return notePageNum;
-  }
-
   function findCollectionOccurrence(collectionName, excludePage = null) {
     const target = (collectionName || "").trim().toLowerCase();
     if (!target) return null;
@@ -373,7 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (explicitCol === target || effectiveCol === target) {
         return {
           notePage: p,
-          displayPage: notePageToDisplayPage(p),
+          displayPage: p,
         };
       }
     }
@@ -412,7 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ) {
         return {
           notePage: p,
-          displayPage: notePageToDisplayPage(p),
+          displayPage: p,
         };
       }
     }
@@ -466,7 +461,7 @@ document.addEventListener("DOMContentLoaded", () => {
     dropdownEl?.classList.add("hidden");
   }
 
-  function renderIndexPage(containerEl, pageRows, _indexCount, reservedBookPages, showTitle) {
+  function renderIndexPage(containerEl, pageRows, reservedBookPages, showTitle) {
     if (!containerEl) return;
 
     const itemsHtml = pageRows
@@ -515,7 +510,6 @@ document.addEventListener("DOMContentLoaded", () => {
     renderIndexPage(
       indexDropdown,
       buildIndexRows(),
-      indexCount,
       reservedBookPages,
       false
     );
@@ -900,7 +894,6 @@ document.addEventListener("DOMContentLoaded", () => {
           renderIndexPage(
             indexEl,
             indexPages[bookPage - 1],
-            indexCount,
             reservedBookPages,
             bookPage === 1
           );
@@ -1134,14 +1127,14 @@ document.addEventListener("DOMContentLoaded", () => {
   rightQuill.on("selection-change", updateActiveFormatButtons);
 
   leftQuill.on("text-change", async (_delta, _old, source) => {
-    if (isRenderingSpread || isPaginating || source !== "user" || !renderedLeftPage) return;
+    if (isRenderingSpread || source !== "user" || !renderedLeftPage) return;
     limitPage(leftQuill);
     updateActiveFormatButtons();
     markPageDirty("left");
   });
 
   rightQuill.on("text-change", async (_delta, _old, source) => {
-    if (isRenderingSpread || isPaginating || source !== "user" || !renderedRightPage) return;
+    if (isRenderingSpread || source !== "user" || !renderedRightPage) return;
     limitPage(rightQuill);
     updateActiveFormatButtons();
     markPageDirty("right");
@@ -1285,7 +1278,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   async function insertBlankPageAfterSide(side) {
-    if (isRenderingSpread || isPaginating) return;
+    if (isRenderingSpread) return;
 
     const anchorNotePage = side === "left" ? renderedLeftPage : renderedRightPage;
     if (!anchorNotePage) return;
@@ -1355,7 +1348,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function deletePageSide(side) {
     const page = side === "left" ? renderedLeftPage : renderedRightPage;
-    if (isRenderingSpread || isPaginating || !page) return;
+    if (isRenderingSpread || !page) return;
 
     captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
     if (hasMeaningfulContent(notebookData.pages[page]) && !window.confirm(`Pagina ${page} verwijderen?`)) return;

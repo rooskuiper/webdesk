@@ -30,3 +30,8 @@
 **Oplossing**: De functie voor het returnen van een foutmelding (intern) opsplitsen zodat voor iedere error een andere message wordt gereturnd.  
 **Afweging**: Het kan onnodig veel code opleveren en is afhankelijk van de userinterface niet altijd nodig.   
 **Voorbeeld**: create_event() in app.py returnt een error message met "Ongeldige gegevens." voor een ongeldige evenementstitel of starttijd. Daaruit wordt niet duidelijk welke van de twee variabelen onjuist is. Dit zou opgesplitst kunnen worden in aparte error messages voor een ongeldige titel en een onjuiste begintijd. Overigens staat in register() ook een functie die een foutmelding returnt als een of meerdere voorwaarden niet kloppen, maar die zou de gebruiker zelf gemakkelijk kunnen checken door te kijken wat er nog niet is ingevuld in het registratieformulier.
+
+7. **Probleem**: Code en comments hebben geen eenduidige structuur.  
+**Oplossing**: Één structuur kiezen en de code en comments hiernaar aanpassen.  
+**Afweging**: Met het verplaatsen van variabelen en functies bestaat het risico dat ik de functionaliteit van de code verstoor. Ik moet dus goed opletten dat deze nogsteeds ten opzichte van elkaar op de juiste volgorde staan.  
+**Voorbeeld**: Zoals eerder genoemd staan in sommige bestanden mijn globale JavaScript variabelen door het hele bestand en in andere bestanden gezamenlijk aan de bovenkant. Ik kan beter één van deze twee indelingen kiezen om de netheid van mijn code te bevorderen. Ook zijn mijn comments in zowel het Engels als het Nederlands en gebruik ik soms wel dashes (---) voor het scheiden van blokken code en soms niet. Ik kan het beste één taal en stijl kiezen voor mijn comments.

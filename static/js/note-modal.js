@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return Boolean(rawText || col || sub);
   }
 
+  // bereken het aantal index pagina's
   function getReservedIndexBookPages(pagesObj = {}) {
     const ordered = Object.values(pagesObj)
       .filter((p) => {
@@ -63,6 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return indexPagesCount % 2 === 1 ? indexPagesCount + 1 : indexPagesCount;
   }
 
+  // laad het keuzemenu in
   async function reloadTopics() {
     if (!topicSelect) return;
     try {
@@ -124,6 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
   window.PlannerApp.reloadNoteTopics = reloadTopics;
   reloadTopics();
 
+  // verandert "Notitie koppelen" in keuze
   function updateBadgeText(pending) {
     if (!noteBadge) return;
     if (!pending || (!pending.collectionName && !pending.subjectName && !pending.noteUrl)) {
@@ -137,6 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
     noteBadge.textContent = label;
   }
 
+  // filter op zoekterm
   function filterTopics(query = "") {
     const q = query.trim().toLowerCase();
 
@@ -220,6 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
     searchInput?.focus();
   });
 
+  // verwerk ingevulde data en sluit het formulier
   noteForm?.addEventListener("submit", (e) => {
     e.preventDefault();
 

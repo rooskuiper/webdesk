@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const passwordInput = document.getElementById("password");
   const confirmPasswordInput = document.getElementById("confirm-password");
 
+  // om veldstatus naar geldig te zetten zodat formulier gesubmit kan worden
   const clearValidity = (field) => field.setCustomValidity("");
 
   [usernameInput, passwordInput, confirmPasswordInput].forEach((field) => {
@@ -20,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const password = passwordInput.value;
     const confirmPassword = confirmPasswordInput.value;
 
+    // check of alle velden ingevuld zijn
     if (!username || !password || !confirmPassword) {
       e.preventDefault();
       if (!username) usernameInput.setCustomValidity("Vul dit veld in.");
@@ -29,6 +31,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // check of wachtwoorden overeenkomen
     if (password !== confirmPassword) {
       e.preventDefault();
       confirmPasswordInput.setCustomValidity("De wachtwoorden komen niet overeen.");

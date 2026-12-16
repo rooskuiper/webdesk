@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const usernameInput = document.getElementById("username");
   const passwordInput = document.getElementById("password");
 
+  // om veldstatus naar geldig te zetten zodat formulier gesubmit kan worden
   const clearValidity = (field) => field.setCustomValidity("");
 
   [usernameInput, passwordInput].forEach((field) => {
@@ -18,6 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const username = usernameInput.value.trim();
     const password = passwordInput.value;
 
+    // check of de velden ingevuld zijn
     if (!username || !password) {
       e.preventDefault();
       if (!username) usernameInput.setCustomValidity("Vul dit veld in.");
