@@ -664,9 +664,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const cleanHtml = normalizeHtmlContent(quill.getSemanticHTML());
 
     if (!cleanHtml && !typedSub) {
-      delete notebookData.pages[pageNum];
-      dirtyPages.delete(pageNum);
-      pendingDeletes.add(pageNum);
+      if (typedCol && !persistedPages.has(pageNum)) {
+        notebookData.pages[pageNum] = {
+          page_number: pageNum,
+          content: "",
+          collection: typedCol,
+          subject: "",
+        };
+        pendingDeletes.delete(pageNum);
+        persistLocalData();
+      } else {
+        delete notebookData.pages[pageNum];
+        dirtyPages.delete(pageNum);
+        pendingDeletes.add(pageNum);
+        persistLocalData();
+      }
     } else {
       const entry = ensurePageEntry(pageNum);
       entry.page_number = pageNum;
@@ -676,9 +688,8 @@ document.addEventListener("DOMContentLoaded", () => {
       notebookData.pages[pageNum] = entry;
       dirtyPages.add(pageNum);
       pendingDeletes.delete(pageNum);
+      persistLocalData();
     }
-
-    persistLocalData();
 
     if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
       await syncChangesAndRenumber({ refreshAfterDelete: true });
@@ -715,6 +726,11 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     pendingDeletes.delete(pageNumber);
+
+    if (!cleanHtml && !existingSub && existingCol && !persistedPages.has(pageNumber)) {
+          dirtyPages.delete(pageNumber);
+          return;
+    }
 
     if (previousHtml !== cleanHtml || !persistedPages.has(pageNumber)) {
       if (hasMeaningfulContent(notebookData.pages[pageNumber])) {
@@ -827,6 +843,25 @@ document.addEventListener("DOMContentLoaded", () => {
     maybeStartSpreadTutorial();
 
   async function renderSpread(spread, updateUrl = true) {
+    if (spread !== currentSpread) {
+      let removedDraft = false;
+      [renderedLeftPage, renderedRightPage].forEach((p) => {
+        const e = p && notebookData.pages[p];
+        if (
+          p &&
+          !persistedPages.has(p) &&
+          e &&
+          isEmptyHtml(e.content) &&
+          !(e.subject || "").trim() &&
+          (e.collection || "").trim()
+        ) {
+          delete notebookData.pages[p];
+          dirtyPages.delete(p);
+          removedDraft = true;
+        }
+      });
+      if (removedDraft) persistLocalData();
+    }
     if (!isRenderingSpread && (renderedLeftPage !== null || renderedRightPage !== null)) {
       captureVisiblePagesToState(renderedLeftPage, renderedRightPage, { markForDeleteIfCleared: true });
       if (dirtyPages.size > 0 || pendingDeletes.size > 0) {
