@@ -5,10 +5,10 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeYear = null;
   let activeWeek = null;
 
-  // --- ISO Week Helpers ---
+  // --- ISO week helpers ---
   function getIsoWeekInfo(date) {
     const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    const dayNum = utcDate.getUTCDay() || 7; // Monday = 1, Sunday = 7
+    const dayNum = utcDate.getUTCDay() || 7; // maandag = 1, zondag = 7
     utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayNum);
     const isoYear = utcDate.getUTCFullYear();
     const yearStart = new Date(Date.UTC(isoYear, 0, 1));
@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
     subtitleEl.textContent = dateRangeText;
   }
 
-  // --- Tasks & Stickynote State (per year & week) ---
+  // --- To-do & stickynote status (per jaar & week) ---
   const MAX_LINES = 7;
   const listEl = document.getElementById("task-list");
   const addBtn = document.getElementById("add-task-btn");
@@ -129,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
     localStorage.setItem(stickyKey(activeYear, activeWeek), notesInput.value);
   });
 
-  // --- Database Sync & Week Switching ---
+  // --- Database synchronisatie & weken switchen ---
   async function syncWeekData({ useKeepalive = false } = {}) {
     if (!activeYear || !activeWeek) return;
     if (!tasksDirty && !stickyDirty) return;
@@ -158,12 +158,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (syncingSticky) stickyDirty = false;
       }
     } catch (_) {
-      // Keeps dirty flags true so the next interval retries
+      // Houd wijzigingsvlaggen actief tot volgende synchronisatiepoging
     }
   }
 
   async function loadWeekData(year, week) {
-    // Save any pending edits from the previous week before switching
+    // Wijzigingen van vorige week bewaren voor switchen
     if (activeYear && activeWeek && (activeYear !== year || activeWeek !== week)) {
       await syncWeekData();
     }
@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tasksDirty = false;
     stickyDirty = false;
 
-    // 1. Load cached values immediately so the UI feels instant
+    // gecachete gegevens laden (snellere interface reactie)
     const cachedTasks = localStorage.getItem(tasksKey(year, week));
     tasks = cachedTasks ? JSON.parse(cachedTasks) : [];
     renderTasks();
@@ -182,13 +182,13 @@ document.addEventListener("DOMContentLoaded", () => {
       notesInput.value = localStorage.getItem(stickyKey(year, week)) || "";
     }
 
-    // 2. Fetch authoritative data from the database
+    // Haal actuele gegevens op uit de database
     try {
       const res = await fetch(`/api/calendar-week?year=${year}&week=${week}`);
       if (!res.ok) return;
       const data = await res.json();
 
-      // Guard against race conditions if the user already switched weeks or started typing
+      // Voorkom conflicten als gebruiker intussen van week is geswitcht/begonnen is met typen
       if (activeYear !== year || activeWeek !== week) return;
 
       if (!tasksDirty) {
@@ -206,12 +206,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Periodic background sync every 10 seconds (only sends if something changed)
+  // Automatisch synchroniseren (iedere 10 sec.)
   setInterval(() => {
     syncWeekData();
   }, 10000);
 
-  // Flush unsaved edits when switching tabs or closing the page
+  // Niet-opgeslagen wijzigingen opslaan bij wisselen tabblad of sluiten pagina
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       syncWeekData({ useKeepalive: true });
@@ -235,7 +235,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --- Event Detail Popup ---
+  // --- Event pop-up ---
   const eventPopupEl = document.getElementById("event-detail-popup");
   const eventPopupCardEl = eventPopupEl?.querySelector(".event-detail-card");
   const eventPopupBodyEl = document.getElementById("event-popup-body");
@@ -281,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // --- FullCalendar Setup ---
+  // --- FullCalendar setup ---
   const calendar = new FullCalendar.Calendar(calendarEl, {
     locale: "nl",
     firstDay: 1,
