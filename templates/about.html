@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="initial-scale=1, width=device-width">
+        <title>WebDesk</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}" />
+    </head>
+    <body>
+        <header class="webdesk-logo">
+            <span>Web</span><span>Desk</span>
+        </header>
+        <div class="about-text">
+            <main>
+                <header><center>Welkom!</center></header>
+                <p>WebDesk is een intuïtieve webapp waar plannen, organiseren en notities maken</p>
+                <p>samenkomen in één sfeervolle digitale "studieruimte".</p><br>
+                <p>De app bevat een kalender waarin je je Google Calendar en je MyTimetable rooster kan</p>
+                <p>integreren, een weekelijkse to-do lijst kan bijhouden en kleine notities kan maken.</p><br>
+                <p>Daarnaast is er een notitieboek waarin je grotere aantekeningen kan maken die ingedeeld</p>
+                <p>kunnen worden op collectie en onderwerp, bijvoorbeeld vak en datum. Vanuit het</p>
+                <p>notitieboek kunnen eveneens kalender evenementen worden aangemaakt en notities</p>
+                <p>kunnen gekoppeld worden aan kalender evenementen door middel van een short-cut.</p><br>
+                <p>Bovendien bevat de homepagina een werkend klokje en wordt het uitzicht vanuit het</p>
+                <p>raam bepaald op basis van actuele weermetingen van het KNMI.</p>
+                <div class="nav-links">
+                    <a href="{{ url_for('register') }}">Registreren</a>
+                    <a href="{{ url_for('login') }}">Inloggen</a>
+                </div>
+            </main>
+        </div>
+    </body>
+    <footer class="mb-5 small text-center text-muted" style="font-size: 85%; color: dimgray">
+        By <a href="https://rooskuiper.neocities.org/">Roos</a>
+    </footer>
+</html>

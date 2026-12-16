@@ -1,0 +1,84 @@
+body {
+    background: url("../images/reglogscreen.png") center / cover no-repeat;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    font-family: system-ui, -apple-system, sans-serif;
+    margin: 0;
+}
+
+header {
+    padding: 8px;
+    text-align: center;
+    font-weight: bolder;
+    font-size: 1.2em;
+}
+
+@keyframes wave {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(5px);
+    }
+}
+
+.webdesk-logo {
+    position: relative;
+    text-align: center;
+    color: snow;
+    font-size: 4.0em;
+    font-weight: bold;
+    text-shadow: -2px 4px 10px rgba(0, 0, 0, 0.35),
+        1px 1px 0px #D3D3D3,
+        2px 2px 0px #D3D3D3,
+        3px 3px 0px #D3D3D3,
+        4px 4px 0px #D3D3D3;
+}
+
+.webdesk-logo span {
+    display: inline-block;
+    animation: wave 2s ease-in-out infinite;
+}
+
+.webdesk-logo span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.about-text {
+    padding: 14px;
+    border: 4px outset rgba(90, 82, 71, 0.28);
+    border-radius: 14px;
+    background-color: snow;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    line-height: 0.9em;
+    font-size: 0.95em;
+}
+
+main {
+    padding: 8px;
+}
+
+.nav-links {
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    gap: 22vb;
+    font-weight: bolder;
+}
+
+.nav-links a {
+    text-decoration: none;
+    color: #666
+}
+
+.nav-links a:hover {
+    color: #888;
+}
+
+footer {
+    bottom: 16px;
+    padding: 16px;
+}

@@ -131,7 +131,7 @@ def register():
         db.session.add(new_user)
         db.session.commit()
 
-        return redirect("/")
+        return redirect("/homepagina")
 
     else:
         return render_template("register.html")
@@ -165,7 +165,7 @@ def login():
             )
 
         session["user_id"] = user.id
-        return redirect("/")
+        return redirect("/homepagina")
 
     else:
         return render_template("login.html")
@@ -177,10 +177,15 @@ def logout():
     """Log user out"""
 
     session.clear()
-    return redirect("/")
+    return redirect("/login")
 
 
 @app.route("/")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/homepagina")
 @login_required
 def home():
     huidige_tijd = datetime.now()

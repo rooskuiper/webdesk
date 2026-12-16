@@ -7,6 +7,9 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}" />
     </head>
     <body>
+        <header class="webdesk-logo">
+            <a class="about-link" href="{{ url_for('about') }}"><span>Web</span><span>Desk</span></a>
+        </header>
         <div class="register-full-form">
             <header>
                 Registreren
@@ -37,6 +40,7 @@
                     <div>
                         <button type="submit">Registreren</button>
                     </div>
+                    <div class="login-note">Al een account? <a href="{{ url_for('login') }}">Log in.</a></div>
                 </form>
             </main>
         </div>

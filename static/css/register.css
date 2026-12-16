@@ -16,12 +16,53 @@ header {
     font-size: 1.2em;
 }
 
+@keyframes wave {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(5px);
+    }
+}
+
+.webdesk-logo {
+    position: absolute;
+    top: 14vh;
+    text-align: center;
+    font-size: 4.0em;
+    font-weight: bold;
+}
+
+.about-link {
+    color: snow;
+    text-shadow: -2px 4px 10px rgba(0, 0, 0, 0.35),
+        1px 1px 0px #D3D3D3,
+        2px 2px 0px #D3D3D3,
+        3px 3px 0px #D3D3D3,
+        4px 4px 0px #D3D3D3;
+}
+
+.webdesk-logo span {
+    display: inline-block;
+    animation: wave 2s ease-in-out infinite;
+}
+
+.webdesk-logo span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+form {
+    padding: 8px;
+    font-size: 1.0em;
+}
+
 form > div {
     padding: 5px;
     text-align: center;
 }
 
 .register-full-form {
+    margin-top: 28px;
     padding: 14px;
     row-gap: 4px;
     border: 4px outset rgba(90, 82, 71, 0.28);
@@ -30,9 +71,9 @@ form > div {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
-form {
-    padding: 8px;
-    font-size: 1.0em;
+.login-note {
+    font-size: 0.8em;
+    margin-top: 8px;
 }
 
 button {
