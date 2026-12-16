@@ -444,6 +444,27 @@ footer {
   color: steelblue;
 }
 
+.fc-event.event-deadline.event-source-webdesk,
+.event-detail-card.event-deadline.event-source-webdesk {
+  background-color: #5A9181;
+  border-color: #5A9181;
+  color: snow;
+}
+
+.fc-event.event-deadline.event-source-google_calendar,
+.event-detail-card.event-deadline.event-source-google_calendar {
+  background-color: palevioletred;
+  border-color: palevioletred;
+  color: snow;
+}
+
+.fc-event.event-deadline.event-source-mytimetable,
+.event-detail-card.event-deadline.event-source-mytimetable {
+  background-color: steelblue;
+  border-color: steelblue;
+  color: snow;
+}
+
 .fc-event:is(
   .event-source-webdesk,
   .event-source-google_calendar,

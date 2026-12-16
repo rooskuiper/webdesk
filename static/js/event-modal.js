@@ -137,9 +137,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const title = String(data.get("title") || "").trim();
     const location = String(data.get("location") || "").trim();
 
-    if (!date || !startTime || !endTime || !title) return;
+    if (!date || !startTime || !title) return;
 
-    if (endTime <= startTime) {
+    if (endTime && endTime <= startTime) {
       alert("Eindtijd moet na begintijd liggen.");
       return;
     }
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const eventPayload = {
       title,
       start: `${date}T${startTime}:00`,
-      end: `${date}T${endTime}:00`,
+      end: endTime ? `${date}T${endTime}:00` : null,
       extendedProps: {
         location,
         note_url: pendingNote?.noteUrl || null,

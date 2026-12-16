@@ -254,6 +254,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (source) {
       eventPopupCardEl.classList.add(`event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`);
     }
+    if (!fcEvent?.end) {
+      eventPopupCardEl.classList.add("event-deadline");
+    }
 
     eventPopupBodyEl.innerHTML = "";
     eventPopupBodyEl.appendChild(sourceContent.cloneNode(true));
@@ -351,6 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     eventClassNames(arg) {
+      const classes = [];
       const source = (
         arg.event.extendedProps?.source ||
         arg.event._def?.extendedProps?.source ||
@@ -359,9 +363,18 @@ document.addEventListener("DOMContentLoaded", () => {
         .toString()
         .toLowerCase();
 
-      if (!source) return [];
-      return [`event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`];
+      if (source) {
+        classes.push(`event-source-${source.replace(/[^a-z0-9_-]/g, "-")}`);
+      }
+
+      const isDeadline = !arg.event.end;
+      if (isDeadline) {
+        classes.push("event-deadline");
+      }
+
+      return classes;
     },
+
 
     eventContent(arg) {
       const { location, note_url, collection_name, subject_name } = arg.event.extendedProps || {};
@@ -369,12 +382,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const container = document.createElement("div");
       container.className = "fc-event-custom-content";
 
-      if (arg.timeText) {
+      const isDeadline = !arg.event.end;
+      let displayTime = arg.timeText;
+
+      if (isDeadline && arg.event.start) {
+        const hours = String(arg.event.start.getHours()).padStart(2, "0");
+        const minutes = String(arg.event.start.getMinutes()).padStart(2, "0");
+        displayTime = `${hours}:${minutes}`;
+      }
+
+      if (displayTime) {
         const timeEl = document.createElement("div");
         timeEl.className = "fc-event-time-label";
-        timeEl.textContent = arg.timeText;
+        timeEl.textContent = displayTime;
         container.appendChild(timeEl);
       }
+
+
 
       const titleEl = document.createElement("div");
       titleEl.className = "fc-event-title-label";

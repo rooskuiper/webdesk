@@ -316,7 +316,7 @@ def get_events():
             "id": ev.id,
             "title": ev.title,
             "start": f"{date_str}T{ev.start.strftime('%H:%M:%S')}",
-            "end": f"{date_str}T{ev.end.strftime('%H:%M:%S')}",
+            "end": f"{date_str}T{ev.end.strftime('%H:%M:%S')}" if ev.end else None,
             "extendedProps": {
                 "location": ev.location or "",
                 "note_url": ev.link,
@@ -340,23 +340,23 @@ def create_event():
     start_str = data.get("start")
     end_str = data.get("end")
 
-    if not title or not start_str or not end_str:
+    if not title or not start_str:
         return jsonify({"error": "Ongeldige gegevens."}), 400
 
     try:
         start_dt = datetime.fromisoformat(start_str)
-        end_dt = datetime.fromisoformat(end_str)
+        end_dt = datetime.fromisoformat(end_str) if end_str else None
     except ValueError:
         return jsonify({"error": "Ongeldige datum of tijd."}), 400
 
-    if end_dt <= start_dt:
+    if end_dt is not None and end_dt <= start_dt:
         return jsonify({"error": "Eindtijd moet na begintijd liggen."}), 400
 
     event = Event(
         user_id=user_id,
         date=start_dt.date(),
         start=start_dt.time(),
-        end=end_dt.time(),
+        end=end_dt.time() if end_dt else None,
         title=title,
         location=(ext.get("location") or "").strip() or None,
         link=(ext.get("note_url") or "").strip() or None,
@@ -373,7 +373,7 @@ def create_event():
         "id": event.id,
         "title": event.title,
         "start": f"{event.date.isoformat()}T{event.start.strftime('%H:%M:%S')}",
-        "end": f"{event.date.isoformat()}T{event.end.strftime('%H:%M:%S')}",
+        "end": f"{event.date.isoformat()}T{event.end.strftime('%H:%M:%S')}" if event.end else None,
         "extendedProps": {
             "location": event.location or "",
             "note_url": event.link,
@@ -400,16 +400,16 @@ def update_event(event_id):
     start_str = data.get("start")
     end_str = data.get("end")
 
-    if not title or not start_str or not end_str:
+    if not title or not start_str:
         return jsonify({"error": "Ongeldige gegevens."}), 400
 
     try:
         start_dt = datetime.fromisoformat(start_str)
-        end_dt = datetime.fromisoformat(end_str)
+        end_dt = datetime.fromisoformat(end_str) if end_str else None
     except ValueError:
         return jsonify({"error": "Ongeldige datum of tijd."}), 400
 
-    if end_dt <= start_dt:
+    if end_dt is not None and end_dt <= start_dt:
         return jsonify({"error": "Eindtijd moet na begintijd liggen."}), 400
 
     raw_link = ext.get("note_url") if "note_url" in ext else data.get("link")
@@ -417,7 +417,7 @@ def update_event(event_id):
 
     event.date = start_dt.date()
     event.start = start_dt.time()
-    event.end = end_dt.time()
+    event.end = end_dt.time() if end_dt else None
     event.title = title
     event.location = (ext.get("location") or "").strip() or None
     event.link = clean_link
@@ -430,7 +430,7 @@ def update_event(event_id):
         "id": event.id,
         "title": event.title,
         "start": f"{event.date.isoformat()}T{event.start.strftime('%H:%M:%S')}",
-        "end": f"{event.date.isoformat()}T{event.end.strftime('%H:%M:%S')}",
+        "end": f"{event.date.isoformat()}T{event.end.strftime('%H:%M:%S')}" if event.end else None,
         "extendedProps": {
             "location": event.location or "",
             "note_url": event.link,

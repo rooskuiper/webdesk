@@ -59,14 +59,21 @@ def sync_subscription(sub):
             dtstart = dtstart.replace(tzinfo=nl_tz) if dtstart.tzinfo is None else dtstart.astimezone(nl_tz)
             if dtend:
                 dtend = dtend.replace(tzinfo=nl_tz) if dtend.tzinfo is None else dtend.astimezone(nl_tz)
+                is_deadline = (dtend - dtstart) == timedelta(seconds=1)
             else:
+                is_deadline = False
                 dtend = dtstart + timedelta(hours=1)
 
             ev_date = dtstart.date()
             ev_start = dtstart.time().replace(tzinfo=None)
-            ev_end = dtend.time().replace(tzinfo=None)
-            if ev_end <= ev_start:
-                ev_end = time(23, 59)
+
+            if is_deadline:
+                ev_end = None
+            else:
+                ev_end = dtend.time().replace(tzinfo=None)
+                if ev_end < ev_start:
+                    ev_end = time(23, 59)
+
 
         db.session.add(Event(
             user_id=sub.user_id,
@@ -349,18 +356,3 @@ def shift_pages_and_sync(user_id, target_page, delta, delete_target=False):
     sync_event_links_after_page_shift(user_id, snapshots)
     db.session.commit()
     return len(notes)
-
-
-TUTORIAL_BITS = {
-    "home": 1 << 0,
-    "kalender": 1 << 1,
-    "notitieboek": 1 << 2,
-    "notitieboek_spread": 1 << 3,
-}
-
-def should_show_tutorial(user, key: str) -> bool:
-    bit = TUTORIAL_BITS.get(key)
-    if not bit or not user:
-        return False
-    current_mask = getattr(user, "seen_tutorials_mask", 0) or 0
-    return (current_mask & bit) == 0

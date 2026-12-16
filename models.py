@@ -23,7 +23,7 @@ class Event(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     date = db.Column(db.Date, nullable=False)
     start = db.Column(db.Time, nullable=False)
-    end = db.Column(db.Time, nullable=False) # evt nullable=True voor deadlines
+    end = db.Column(db.Time, nullable=True) # evt nullable=True voor deadlines
     title = db.Column(db.String, nullable=False)
     location = db.Column(db.String, nullable=True)
     link = db.Column(db.String, nullable=True)
