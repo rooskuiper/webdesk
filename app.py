@@ -528,7 +528,6 @@ def sync_calendar_week():
 
 
 # --- Notitieboek ---
-
 ALLOWED_TAGS = ["p", "br", "strong", "b", "em", "i", "s", "strike", "u", "ul", "ol", "li", "h1", "h2", "h3"]
 
 def is_empty_note_html(html: str) -> bool:

@@ -1,3 +1,8 @@
+/**
+ * Formulier voor het toevoegen
+ * van een evenement aan de kalender
+ */
+
 document.addEventListener("DOMContentLoaded", () => {
   window.PlannerApp = window.PlannerApp || {};
 

@@ -94,7 +94,7 @@ def sync_subscription(sub):
     db.session.commit()
 
 
-# Bereken hetzelfde aantal gereserveerde index-boekpagina's als notitieboek.js
+# Bereken aantal pagina's gereserveerd voor de index
 def _get_reserved_index_pages(notes):
     ordered_notes = sorted(notes, key=lambda n: (n.page, n.id or 0))
     rows_count = 0
@@ -127,11 +127,13 @@ def _get_reserved_index_pages(notes):
     return index_pages_count + 1 if index_pages_count % 2 == 1 else index_pages_count
 
 
+# Bereken spreadnummer notitie
 def _note_page_to_spread(note_page, reserved_pages):
     display_page = note_page + reserved_pages
     return math.ceil(display_page / 2)
 
 
+# Haal paginanummer uit link
 def get_link_page(link):
     if not link or "page=" not in link:
         return None
@@ -139,6 +141,7 @@ def get_link_page(link):
     return int(m.group(1)) if m else None
 
 
+# Maak spread-URL met correct paginanummer
 def _set_link_url(spread, page=None):
     base = f"/notitieboek/spread/{spread}"
     if page is not None:
@@ -146,6 +149,7 @@ def _set_link_url(spread, page=None):
     return base
 
 
+# Bereken nieuw paginanummer na invoegen of verwijderen van een pagina
 def shifted_page_number(old_page, target_page, delta, delete_target=False):
     if old_page is None:
         return None
@@ -158,6 +162,7 @@ def shifted_page_number(old_page, target_page, delta, delete_target=False):
     return old_page
 
 
+# Haal collectie en notitie onderwerp uit link
 def resolve_topic_from_link(user_id, link):
     if not link:
         return "", ""
@@ -210,6 +215,7 @@ def resolve_topic_from_link(user_id, link):
     return collection, subject
 
 
+# Verzamel collecties en onderwerpen met pagina en spread-URL voor gebruiker
 def get_linked_topics_for_user(user_id):
     notes = (
         Note.query.filter_by(user_id=user_id)
@@ -249,6 +255,7 @@ def get_linked_topics_for_user(user_id):
     return linked_topics
 
 
+# Zoekt actuele spread-URL voor collectie/onderwerp (met fallback-link indien niet gevonden)
 def get_current_note_url_for_topic(user_id, collection="", subject="", fallback_link=None, notes=None):
     col_target = (collection or "").strip().lower()
     sub_target = (subject or "").strip().lower()
@@ -282,6 +289,7 @@ def get_current_note_url_for_topic(user_id, collection="", subject="", fallback_
     return fallback_link
 
 
+# Werk eventlinks bij na verschuiven notitiepagina's
 def sync_event_links_after_page_shift(user_id, snapshots):
     if not snapshots:
         return
@@ -318,6 +326,7 @@ def sync_event_links_after_page_shift(user_id, snapshots):
             ev.link = updated_url
 
 
+# Verschuif/verwijder notities en synchroniseer eventlinks (met sync_event_links_after_page_shift())
 def shift_pages_and_sync(user_id, target_page, delta, delete_target=False):
     linked_events = Event.query.filter(
         Event.user_id == user_id,

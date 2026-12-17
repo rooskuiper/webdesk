@@ -1,3 +1,7 @@
+/** Formulier voor het toevoegen van
+ * een notitielink aan een evenement
+ */
+
 document.addEventListener("DOMContentLoaded", () => {
   window.PlannerApp = window.PlannerApp || {};
 
