@@ -29,7 +29,8 @@ Helaas runt WebDesk op dit moment niet op een openbare server, waardoor het alle
 
 1. Maak een virtual environment met `python -m venv .venv` vanuit de webdesk folder.
 2. Installeer daarin alle dependencies in de requirements.txt met `pip install -r requirements.txt`. 
-3. Run daarna `flask run --debug` in je terminal, kopieer de URL en plak die in je browser.
+3. Run `create.py` om de tables in de database te maken.
+4. Run daarna `flask run --debug` in je terminal, kopieer de URL en plak die in je browser.
 
 ## AI statement
 Voor het genereren van code en afbeeldingen is [Gemini](https://gemini.google.com/) gebruikt.
