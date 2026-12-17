@@ -15,6 +15,7 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
 
   document.body.append(backdrop, popover);
 
+  // Ruim tutorial op en markeer als gezien (voor aanpassen bitmask)
   function markSeenAndCleanup() {
     if (activeTarget) {
       activeTarget.classList.remove("tutorial-highlight");
@@ -38,12 +39,14 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
     }
   }
 
+   // Bepaalt welk element wordt uitgelicht tijdens stap
   function resolveTarget(step) {
     if (typeof step.getTarget === "function") return step.getTarget();
     return step.selector ? document.querySelector(step.selector) : null;
   }
 
   function positionPopover() {
+    // als geen element, pop-over midden op scherm
     if (!activeTarget) {
       popover.style.top = "50%";
       popover.style.left = "50%";
@@ -56,6 +59,7 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
     const popRect = popover.getBoundingClientRect();
     const gap = 12;
 
+    // Positioneer pop-over binnen scherm (standaard middenonder element)
     let top = rect.bottom + gap;
     if (top + popRect.height > window.innerHeight - 12) {
       top = Math.max(12, rect.top - popRect.height - gap);
@@ -87,6 +91,7 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
 
     const isLast = index === steps.length - 1;
 
+    // Bouw pop-over op in HTML (stap + titel + instructie + knoppen)
     popover.innerHTML = `
       <div class="tutorial-step-counter">Stap ${index + 1} van ${steps.length}</div>
       <h3 class="tutorial-title">${step.title}</h3>
@@ -105,6 +110,7 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
     positionPopover();
   }
 
+  // Navigatie met keyboard toetsen
   function handleKeyDown(e) {
     if (e.key === "Escape") {
       markSeenAndCleanup();
@@ -121,6 +127,7 @@ window.initPageTutorial = function ({ tutorialKey, storageKey, enabled, steps })
     }
   }
 
+  // Navigatie met muis
   popover.addEventListener("click", (e) => {
     const action = e.target.closest("button")?.dataset.action;
     if (!action) return;
