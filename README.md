@@ -43,4 +43,4 @@ Helaas runt WebDesk op dit moment niet op een openbare server, waardoor het alle
 Voor het maken van de welkompagina, homepagina, registratie en login pagina's zijn bewerkte en geregenereerde versies van een AI-gegenereerde afbeelding van [Shukudan](https://www.shukudan.com/blog/2026-06-14-summer-school-homework-schedule.html) (2026) gebruikt. Voor de achtergrond van het notitieboek is een afbeelding van [Vecteezy](https://www.vecteezy.com/vector-art/699098-detailed-wood-texture-background) (Free Licence) gebruikt.
 
 ## AI statement
-Voor het genereren van code en afbeeldingen is [Gemini](https://gemini.google.com/) gebruikt.
+Voor het genereren van code en afbeeldingen is [Gemini](https://gemini.google.com/) (Google, 2026) gebruikt.
