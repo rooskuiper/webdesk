@@ -6,8 +6,6 @@ WebDesk is een intuïtieve webapp waar plannen, organiseren en aantekeningen mak
 
 [**Bekijk hier de screencast**](https://youtu.be/HdBiC7UjGxY)
 
-<img src="./README_imgs/login_page.png" alt="Login" width="800">
-
 ## Features
 ### Homepagina 
 De homepagina is ingericht als studeerkamer. Je kan de kalender aan de muur of het open notitieboek op het bureau aanklikken om deze functies te gebruiken. Ook is er een werkend klokje en is het uitzicht uit het raam gebaseerd op live weerdata van het KNMI.
