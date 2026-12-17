@@ -16,7 +16,7 @@ load_dotenv()
 
 app = Flask(__name__)
 
-# Check for environment variable
+# Check environment variabele
 if not os.getenv("WEBDESK_URL"):
     raise RuntimeError("WEBDESK_URL is not set")
 

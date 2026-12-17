@@ -1,5 +1,7 @@
 from flask_sqlalchemy import SQLAlchemy
 
+''' Bevat modellen voor de tabellen in de database '''
+
 db = SQLAlchemy()
 
 class User(db.Model):

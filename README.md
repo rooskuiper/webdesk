@@ -25,10 +25,10 @@ In het notitieboek kan je grotere aantekeningen maken die kunnen worden ingedeel
 <img src="./README_imgs/spread.png" alt="Notitie" width="800">
 
 ## Installatie
-Helaas runt WebDesk op dit moment niet op een openbare server, waardoor het alleen lokaal op jouw computer gerund kan worden. Daarvoor moet je wel eerst zelf met PSQL een database maken en de omgevingsvariabele dezelfde naam geven als in create.py.
+Helaas runt WebDesk op dit moment niet op een openbare server, waardoor het alleen lokaal op jouw computer gerund kan worden. Daarvoor moet je wel eerst zelf met [PostgreSQL](https://www.postgresql.org/) een database maken en de omgevingsvariabele dezelfde naam geven als in create.py: `WEBDESK_URL`. Ook staat de API key voor het veranderende weerbeeld niet online. Deze kan je zelf op [Weerlive](https://weerlive.nl/delen.php) aanmaken en in een .env bestand zetten in de webdesk folder als `WEERLIVE_API_KEY=<key>`.
 
 1. Maak een virtual environment met `python -m venv .venv` vanuit de webdesk folder.
-2. Installeer daarin alle dependencies in de requirements.txt met `pip install -r requirements.txt`. 
+2. Installeer daarin alle dependencies in requirements.txt met `pip install -r requirements.txt`. 
 3. Run `create.py` om de tables in de database te maken.
 4. Run daarna `flask run --debug` in je terminal, kopieer de URL en plak die in je browser.
 

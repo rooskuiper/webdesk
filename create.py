@@ -3,6 +3,9 @@ import os
 from flask import Flask
 from models import *
 
+''' run create.py in de terminal om de
+tabellen in de database te creëren '''
+
 # Check for environment variable
 if not os.getenv("WEBDESK_URL"):
     raise RuntimeError("WEBDESK_URL is not set")

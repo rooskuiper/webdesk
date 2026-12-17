@@ -10,9 +10,11 @@ import recurring_ical_events
 
 from models import *
 
+
 INDEX_LINES_PER_PAGE = 16
 
-
+# --- Helperfuncties voor app.py ---
+# Decorator om pagina's alleen bereikbaar te maken voor ingelogde gebruikers
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -22,6 +24,7 @@ def login_required(f):
     return decorated_function
 
 
+# Synchroniseer gekoppelde agenda's
 def sync_subscription(sub):
     url = sub.ics_url.strip()
     if url.startswith("webcal://"):
@@ -51,6 +54,7 @@ def sync_subscription(sub):
         dtstart = item.get("DTSTART").dt
         dtend = item.get("DTEND").dt if item.get("DTEND") else None
 
+        # Evenementen die de hele dag duren krijgen 00:00 als begintijd en 23:59 als eindtijd
         if isinstance(dtstart, date) and not isinstance(dtstart, datetime):
             ev_date = dtstart
             ev_start = time(0, 0)
@@ -90,8 +94,8 @@ def sync_subscription(sub):
     db.session.commit()
 
 
+# Bereken hetzelfde aantal gereserveerde index-boekpagina's als notitieboek.js
 def _get_reserved_index_pages(notes):
-    """Berekent hetzelfde aantal gereserveerde index-boekpagina's als notitieboek.js."""
     ordered_notes = sorted(notes, key=lambda n: (n.page, n.id or 0))
     rows_count = 0
     seen_collections = set()
@@ -135,7 +139,7 @@ def get_link_page(link):
     return int(m.group(1)) if m else None
 
 
-def _set_link_url(link, spread, page=None):
+def _set_link_url(spread, page=None):
     base = f"/notitieboek/spread/{spread}"
     if page is not None:
         return f"{base}?page={int(page)}"
@@ -297,7 +301,7 @@ def sync_event_links_after_page_shift(user_id, snapshots):
 
         if shifted_page is not None:
             new_spread = _note_page_to_spread(shifted_page, reserved)
-            updated_url = _set_link_url(ev.link, new_spread, shifted_page)
+            updated_url = _set_link_url(new_spread, shifted_page)
         else:
             fallback_url = get_current_note_url_for_topic(
                 user_id=user_id,
@@ -308,7 +312,7 @@ def sync_event_links_after_page_shift(user_id, snapshots):
             )
             m = re.search(r"/notitieboek/spread/(\d+)", fallback_url or "")
             existing_page = get_link_page(ev.link)
-            updated_url = _set_link_url(fallback_url, int(m.group(1)), existing_page) if m else fallback_url
+            updated_url = _set_link_url(int(m.group(1)), existing_page) if m else fallback_url
 
         if updated_url and updated_url != ev.link:
             ev.link = updated_url
