@@ -472,7 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
       {
         selector: ".fc-voegEventToeKnop-button",
         title: "Evenement toevoegen",
-        text: "Maak een nieuw evenement aan en koppel eventueel een notitie met de \"+\"-knop in het formulier.",
+        text: "Maak een nieuw evenement aan en koppel eventueel een notitie met de \"+\"-knop in het formulier. Voer alleen een begintijd in voor deadlines.",
       },
       {
         selector: ".fc-bewerkAgendaKnop-button",

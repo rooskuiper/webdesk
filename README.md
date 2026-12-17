@@ -4,7 +4,7 @@
 ## About
 WebDesk is een intuïtieve webapp waar plannen, organiseren en aantekeningen maken samenkomen in één knusse digitale "studieruimte". De app is met name gericht op studenten, omdat zij hiermee hun rooster, agendapunten, taken en aantekeningen binnen handbereik hebben en met elkaar kunnen verbinden. Overigens is WebDesk geschikt voor iedereen die graag overzicht wil creëren en hun workflow wil verbeteren zonder daarbij in te leveren op sfeer. Na een korte tutorial zijn alle functies gemakkelijk te navigeren. Je hebt dus ook geen skills of voorkennis nodig om WebDesk te gebruiken.
 
-**Bekijk hier de screencast**: *Coming soon...*
+[**Bekijk hier de screencast**](https://youtu.be/HdBiC7UjGxY)
 
 <img src="./README_imgs/login_page.png" alt="Login" width="800">
 
