@@ -255,7 +255,7 @@ def get_linked_topics_for_user(user_id):
     return linked_topics
 
 
-# Zoekt actuele spread-URL voor collectie/onderwerp (met fallback-link indien niet gevonden)
+# Zoek actuele spread-URL voor collectie/onderwerp (met fallback-link indien niet gevonden)
 def get_current_note_url_for_topic(user_id, collection="", subject="", fallback_link=None, notes=None):
     col_target = (collection or "").strip().lower()
     sub_target = (subject or "").strip().lower()
