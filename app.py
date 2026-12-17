@@ -180,11 +180,13 @@ def logout():
     return redirect("/login")
 
 
+# --- About ---
 @app.route("/")
 def about():
     return render_template("about.html")
 
 
+# --- Homepagina ---
 @app.route("/homepagina")
 @login_required
 def home():
@@ -206,7 +208,7 @@ def home():
                 weer_filepath = "static/images/snow.jpeg"
             elif "regen" in weer_image or "buien" in weer_image or "bliksem" in weer_image or "onweer" in weer_image:
                 weer_filepath = "static/images/rain.jpeg"
-            elif "bewolkt" in weer_image or "mist" in weer_image and "licht" not in weer_image:
+            elif ("bewolkt" in weer_image or "mist" in weer_image) and "licht" not in weer_image:
                 weer_filepath = "static/images/cloudy.jpeg"
             else:
                 weer_filepath = "static/images/sunny.jpeg"
@@ -226,6 +228,8 @@ def home():
         show_tutorial=should_show_tutorial(user, "home"),
     )
 
+
+# --- Kalender ---
 @app.route("/kalender")
 @login_required
 def kalender():
@@ -522,19 +526,8 @@ def sync_calendar_week():
     db.session.commit()
     return jsonify({"status": "ok"}), 200
 
-@app.post("/api/tasks/sync")
-@login_required
-def sync_tasks():
-    payload = request.get_json(silent=True) or {}
-    tasks = (payload.get("tasks") or [])[:7]
-    if not isinstance(tasks, list):
-        return jsonify({"error": "Ongeldige takenlijst."}), 400
-    clean_tasks = tasks[:7]
-    return jsonify({"status": "ok", "count": len(clean_tasks)}), 200
 
-
-#           NOTEBOOK
-# ----------------------------
+# --- Notitieboek ---
 
 ALLOWED_TAGS = ["p", "br", "strong", "b", "em", "i", "s", "strike", "u", "ul", "ol", "li", "h1", "h2", "h3"]
 
@@ -681,6 +674,3 @@ def delete_notebook_page():
         "deleted_page": page,
         "shifted_count": shifted,
     }), 200
-
-if __name__ == "__main__":
-    app.run(debug=True)
