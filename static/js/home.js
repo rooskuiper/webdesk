@@ -1,3 +1,4 @@
+// --- Fullscreen button ---
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 fullscreenBtn?.addEventListener("click", () => {
   if (!document.fullscreenElement) {
@@ -7,14 +8,15 @@ fullscreenBtn?.addEventListener("click", () => {
   }
 });
 
+// --- Klok ---
 function updateClock() {
   const now = new Date();
   const seconds = now.getSeconds();
   const minutes = now.getMinutes() + seconds / 60;
   const hours = (now.getHours() % 12) + minutes / 60;
 
-  const hourDeg = hours * 30;     // 360deg / 12 hours
-  const minuteDeg = minutes * 6; // 360deg / 60 minutes
+  const hourDeg = hours * 30;     // 360 (graden) / 12 (uur)
+  const minuteDeg = minutes * 6; // 360 (graden) / 60 (minuten)
 
   document.getElementById("hour-hand").style.transform = `rotate(${hourDeg}deg)`;
   document.getElementById("minute-hand").style.transform = `rotate(${minuteDeg}deg)`;
@@ -23,6 +25,7 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
+// --- Tutorial ---
 document.addEventListener("DOMContentLoaded", () => {
   window.initPageTutorial?.({
     tutorialKey: "home",

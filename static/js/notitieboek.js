@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return pathname === "/notitieboek" || pathname.startsWith("/notitieboek/");
   }
 
+  // Houd navigatiemenu open zolang gebruiker op notitieboekpagina is
   function saveIndexOpenState(isOpen) {
     try {
       if (isOpen && isNotebookPathname()) {
@@ -143,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch {
-      // Negeer storage-quota fouten
+      // Negeer storage-quota fouten (opslaglimiet)
     }
   }
 
@@ -259,6 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   }
 
+  // Check of pagina begin is van onderwerp of collectie
   function isStartOfSubject(pageNumber) {
     const entry = notebookData.pages[pageNumber];
     if (!entry || !hasMeaningfulContent(entry)) return false;
@@ -294,6 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((pageNum) => notebookData.pages[pageNum]);
   }
 
+  // Returnt indexregels met collecties en onderwerpen op volgorde pagina's
   function buildIndexRows() {
     const startEntries = getSubjectStartPages()
       .slice()
@@ -336,6 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return rows;
   }
 
+  // Verdeelt indexregels over pagina's
   function getIndexPages() {
     const rows = buildIndexRows();
     if (rows.length === 0) {
@@ -349,10 +353,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return pages;
   }
 
+  // Rond aantal indexpagina's af naar volledige spreads
   function getIndexReservedBookPages(indexCount) {
     return indexCount % 2 === 1 ? indexCount + 1 : indexCount;
   }
 
+  // Checkt of collectie al bestaat
   function findCollectionOccurrence(collectionName, excludePage = null) {
     const target = (collectionName || "").trim().toLowerCase();
     if (!target) return null;
@@ -375,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   }
 
+  // Controleert of pagina binnen bepaalde collectie valt
   function isPageInsideCollection(pageNumber, collectionName) {
     const target = (collectionName || "").trim().toLowerCase();
     if (!target || !pageNumber) return false;
@@ -386,6 +393,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return explicitCol === target || effectiveCol === target;
   }
 
+  // Checkt of onderwerp al bestaat
   function findSubjectOccurrence(subjectName, withinCollection = "", excludePage = null) {
     const targetSub = (subjectName || "").trim().toLowerCase();
     const targetCol = (withinCollection || "").trim().toLowerCase();
@@ -414,6 +422,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return null;
   }
 
+  // Controleert of pagina binnen bepaald onderwerp valt
   function isPageInsideSubject(pageNumber, subjectName) {
     const targetSub = (subjectName || "").trim().toLowerCase();
     if (!targetSub || !pageNumber) return false;
@@ -572,6 +581,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Verwerk wijzigingen in collectie of onderwerp en synchroniseer met backend
   async function handleTopicInputSubmit(side) {
     if (isRevertingTopicInput) return;
 
@@ -605,7 +615,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Geen wijziging ten opzichte van wat op deze pagina is opgeslagen / getoond
+    // Als collectie en onderwerp hetzelfde zijn gebleven alleen header renderen
     if (
       typedCol.toLowerCase() === savedCol.toLowerCase() &&
       typedSub.toLowerCase() === savedSub.toLowerCase() &&
@@ -631,7 +641,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Bestaande collectie buiten huidige collectie/bladzijde
+    // Voorkom dubbele collectienamen in notitieboek
     if (typedCol) {
       const existingCol = findCollectionOccurrence(typedCol, pageNum);
       const alreadyInCol = isPageInsideCollection(pageNum, typedCol);
@@ -642,7 +652,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Bestaand onderwerp binnen dezelfde collectie buiten huidig onderwerp
+    // Voorkom dubbele onderwerpnamen binnen zelfde collectie
     if (typedSub) {
       const existingSub = findSubjectOccurrence(typedSub, contextCol, pageNum);
       const alreadyInSub = isPageInsideSubject(pageNum, typedSub);
@@ -657,6 +667,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const cleanHtml = normalizeHtmlContent(quill.getSemanticHTML());
 
+    // Bewaar onopgeslagen collectie lokaal tot er tekst of onderwerp is
     if (!cleanHtml && !typedSub) {
       if (typedCol && !persistedPages.has(pageNum)) {
         notebookData.pages[pageNum] = {
@@ -733,6 +744,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Lees huidige inhoud van zichtbare editors in en sla lokaal op
   function captureVisiblePagesToState(
     leftPage = renderedLeftPage,
     rightPage = renderedRightPage,
@@ -749,6 +761,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+    // --- Tutorial ---
     let hasTriggeredSpreadTutorial = false;
     let hasClickedNextSpreadBtn = false;
 
@@ -836,6 +849,7 @@ document.addEventListener("DOMContentLoaded", () => {
     startNotebookTutorial();
     maybeStartSpreadTutorial();
 
+  // Rendert twee pagina's van index of notities
   async function renderSpread(spread, updateUrl = true) {
     if (spread !== currentSpread) {
       let removedDraft = false;
@@ -873,6 +887,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const hasOddIndexCount = indexCount % 2 === 1;
       const reservedBookPages = getIndexReservedBookPages(indexCount);
 
+      // Rendert een pagina (kant) van een spread
       function renderSide(side, bookPage) {
         const isLeft = side === "left";
         const indexEl = isLeft ? leftIndexEl : rightIndexEl;
@@ -883,6 +898,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const pageNumEl = isLeft ? leftPageNumEl : rightPageNumEl;
         const quill = isLeft ? leftQuill : rightQuill;
 
+        // Indexpagina tonen
         if (bookPage <= indexCount) {
           indexEl?.classList.remove("hidden");
           editorEl?.classList.add("hidden");
@@ -1044,6 +1060,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Synchroniseer wijzigingen wanneer editor focus verliest
   async function handlePageBlur(side, pageNumber) {
     if (!pageNumber) return;
     const quill = side === "left" ? leftQuill : rightQuill;
@@ -1277,6 +1294,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // lege pagina invoegen
   async function insertBlankPageAfterSide(side) {
     if (isRenderingSpread) return;
 
@@ -1319,7 +1337,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Zorg dat de ingevoegde pagina gegarandeerd leeg is
+    // Zorg dat ingevoegde pagina leeg is
     delete notebookData.pages[targetNotePage];
     dirtyPages.delete(targetNotePage);
     pendingDeletes.delete(targetNotePage);
@@ -1389,6 +1407,7 @@ document.addEventListener("DOMContentLoaded", () => {
   deletePageLeftBtn?.addEventListener("click", () => deletePageSide("left"));
   deletePageRightBtn?.addEventListener("click", () => deletePageSide("right"));
 
+  // Periodiek synchroniseren, wijzigingen vastleggen en lege pagina's markeren
   setInterval(() => {
     syncChangesAndRenumber({ refreshAfterDelete: false });
   }, 10000);
@@ -1405,6 +1424,7 @@ document.addEventListener("DOMContentLoaded", () => {
     syncChangesAndRenumber({ useKeepalive: true, refreshAfterDelete: false });
   });
 
+  // Kalender evenement toevoegen
   const addEventMenuBtn = document.getElementById("add-event-menu-btn");
 
   window.openModal = window.openModal || function (modalId) {
@@ -1454,6 +1474,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.openModal?.("event-modal");
   });
 
+  // data laden, eerste spread renderen en indexmenu-status herstellen
   (async function initNotebook() {
     notebookData = await loadNotebookFromBackend();
     await renderSpread(currentSpread, false);
